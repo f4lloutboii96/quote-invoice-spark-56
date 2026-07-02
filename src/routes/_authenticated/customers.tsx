@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Plus, Search, Trash2, Pencil, Mail, Phone } from "lucide-react";
@@ -99,10 +100,9 @@ function CustomersPage() {
 function CustomerDialog({ open, onOpenChange, customer, onSaved }:
   { open: boolean; onOpenChange: (v: boolean) => void; customer: Customer | null; onSaved: () => void }) {
   const [form, setForm] = useState<Partial<Customer>>({});
-  // reset when opening
-  useState(() => {}); // noop
-  if (open && form.name === undefined && !customer) setForm({ name: "" });
-  if (open && customer && form.id !== customer.id) setForm(customer);
+  useEffect(() => {
+    if (open) setForm(customer ?? { name: "" });
+  }, [open, customer]);
 
   async function save() {
     if (!form.name?.trim()) { toast.error("Name is required"); return; }
