@@ -94,20 +94,18 @@ export function DocumentEditor({ kind, initial }: Props) {
       };
       if (form.id) {
         if (kind === "quote") {
-          const { error } = await supabase.from("quotes").update(payload).eq("id", form.id);
+          const { error } = await supabase.from("quotes").update(payload as never).eq("id", form.id);
           if (error) throw error;
         } else {
-          const { error } = await supabase.from("invoices").update(payload).eq("id", form.id);
+          const { error } = await supabase.from("invoices").update(payload as never).eq("id", form.id);
           if (error) throw error;
         }
       } else {
-        const table = kind === "quote" ? "quotes" : "invoices";
         const { data, error } = await (kind === "quote"
-          ? supabase.from("quotes").insert(payload).select("id").single()
-          : supabase.from("invoices").insert(payload).select("id").single());
+          ? supabase.from("quotes").insert(payload as never).select("id").single()
+          : supabase.from("invoices").insert(payload as never).select("id").single());
         if (error) throw error;
         setForm((f) => ({ ...f, id: (data as { id: string }).id }));
-        void table;
       }
       toast.success("Saved");
       if (exitAfter) navigate({ to: kind === "quote" ? "/quotes" : "/invoices" });
