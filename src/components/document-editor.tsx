@@ -41,7 +41,7 @@ async function nextNumber(kind: DocKind) {
   const { data: prof } = await supabase.from("profiles").select(col).eq("id", userRes.user.id).maybeSingle();
   const rec = prof as unknown as Record<string, number> | null;
   const next = ((rec?.[col] as number | undefined) ?? 0) + 1;
-  await supabase.from("profiles").update({ [col]: next }).eq("id", userRes.user.id);
+  await supabase.from("profiles").update({ [col]: next } as never).eq("id", userRes.user.id);
   const year = new Date().getFullYear();
   const prefix = kind === "quote" ? "Q" : "INV";
   return `${prefix}-${year}-${String(next).padStart(4, "0")}`;
@@ -84,7 +84,7 @@ export function DocumentEditor({ kind, initial }: Props) {
         status: form.status,
         issue_date: form.issue_date,
         ...(kind === "quote" ? { expiry_date: form.expiry_date } : { due_date: form.due_date }),
-        line_items: form.line_items as unknown as object,
+        line_items: form.line_items as unknown as never,
         notes: form.notes,
         terms: form.terms,
         subtotal: totals.subtotal,
@@ -92,14 +92,22 @@ export function DocumentEditor({ kind, initial }: Props) {
         vat_total: totals.vat_total,
         total: totals.total,
       };
-      const table = kind === "quote" ? "quotes" : "invoices";
       if (form.id) {
-        const { error } = await supabase.from(table).update(payload).eq("id", form.id);
-        if (error) throw error;
+        if (kind === "quote") {
+          const { error } = await supabase.from("quotes").update(payload).eq("id", form.id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from("invoices").update(payload).eq("id", form.id);
+          if (error) throw error;
+        }
       } else {
-        const { data, error } = await supabase.from(table).insert(payload).select("id").single();
+        const table = kind === "quote" ? "quotes" : "invoices";
+        const { data, error } = await (kind === "quote"
+          ? supabase.from("quotes").insert(payload).select("id").single()
+          : supabase.from("invoices").insert(payload).select("id").single());
         if (error) throw error;
-        setForm((f) => ({ ...f, id: data.id }));
+        setForm((f) => ({ ...f, id: (data as { id: string }).id }));
+        void table;
       }
       toast.success("Saved");
       if (exitAfter) navigate({ to: kind === "quote" ? "/quotes" : "/invoices" });
