@@ -14,7 +14,242 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      customers: {
+        Row: {
+          address: string | null
+          company: string | null
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          company?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          company?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      invoices: {
+        Row: {
+          created_at: string
+          customer_id: string | null
+          discount_total: number
+          due_date: string | null
+          id: string
+          issue_date: string
+          line_items: Json
+          notes: string | null
+          number: string
+          paid_date: string | null
+          quote_id: string | null
+          status: Database["public"]["Enums"]["invoice_status"]
+          subtotal: number
+          terms: string | null
+          total: number
+          updated_at: string
+          user_id: string
+          vat_total: number
+        }
+        Insert: {
+          created_at?: string
+          customer_id?: string | null
+          discount_total?: number
+          due_date?: string | null
+          id?: string
+          issue_date?: string
+          line_items?: Json
+          notes?: string | null
+          number: string
+          paid_date?: string | null
+          quote_id?: string | null
+          status?: Database["public"]["Enums"]["invoice_status"]
+          subtotal?: number
+          terms?: string | null
+          total?: number
+          updated_at?: string
+          user_id: string
+          vat_total?: number
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string | null
+          discount_total?: number
+          due_date?: string | null
+          id?: string
+          issue_date?: string
+          line_items?: Json
+          notes?: string | null
+          number?: string
+          paid_date?: string | null
+          quote_id?: string | null
+          status?: Database["public"]["Enums"]["invoice_status"]
+          subtotal?: number
+          terms?: string | null
+          total?: number
+          updated_at?: string
+          user_id?: string
+          vat_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          address: string | null
+          business_name: string
+          contact_name: string
+          created_at: string
+          currency: string
+          email: string | null
+          id: string
+          invoice_counter: number
+          logo_url: string | null
+          phone: string | null
+          quote_counter: number
+          updated_at: string
+          vat_number: string | null
+          vat_registered: boolean
+          website: string | null
+        }
+        Insert: {
+          address?: string | null
+          business_name?: string
+          contact_name?: string
+          created_at?: string
+          currency?: string
+          email?: string | null
+          id: string
+          invoice_counter?: number
+          logo_url?: string | null
+          phone?: string | null
+          quote_counter?: number
+          updated_at?: string
+          vat_number?: string | null
+          vat_registered?: boolean
+          website?: string | null
+        }
+        Update: {
+          address?: string | null
+          business_name?: string
+          contact_name?: string
+          created_at?: string
+          currency?: string
+          email?: string | null
+          id?: string
+          invoice_counter?: number
+          logo_url?: string | null
+          phone?: string | null
+          quote_counter?: number
+          updated_at?: string
+          vat_number?: string | null
+          vat_registered?: boolean
+          website?: string | null
+        }
+        Relationships: []
+      }
+      quotes: {
+        Row: {
+          created_at: string
+          customer_id: string | null
+          discount_total: number
+          expiry_date: string | null
+          id: string
+          issue_date: string
+          line_items: Json
+          notes: string | null
+          number: string
+          status: Database["public"]["Enums"]["quote_status"]
+          subtotal: number
+          terms: string | null
+          total: number
+          updated_at: string
+          user_id: string
+          vat_total: number
+        }
+        Insert: {
+          created_at?: string
+          customer_id?: string | null
+          discount_total?: number
+          expiry_date?: string | null
+          id?: string
+          issue_date?: string
+          line_items?: Json
+          notes?: string | null
+          number: string
+          status?: Database["public"]["Enums"]["quote_status"]
+          subtotal?: number
+          terms?: string | null
+          total?: number
+          updated_at?: string
+          user_id: string
+          vat_total?: number
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string | null
+          discount_total?: number
+          expiry_date?: string | null
+          id?: string
+          issue_date?: string
+          line_items?: Json
+          notes?: string | null
+          number?: string
+          status?: Database["public"]["Enums"]["quote_status"]
+          subtotal?: number
+          terms?: string | null
+          total?: number
+          updated_at?: string
+          user_id?: string
+          vat_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotes_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +258,8 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      invoice_status: "draft" | "sent" | "paid" | "overdue" | "cancelled"
+      quote_status: "draft" | "sent" | "accepted" | "declined" | "expired"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +386,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      invoice_status: ["draft", "sent", "paid", "overdue", "cancelled"],
+      quote_status: ["draft", "sent", "accepted", "declined", "expired"],
+    },
   },
 } as const
