@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/format";
 import { useProfile } from "@/hooks/use-profile";
 import { toast } from "sonner";
 import { generateDocumentPdf } from "@/lib/pdf";
+import { fetchOutstandingForCustomer, CREDIT_EXCEEDED_MESSAGE } from "@/lib/credit";
 import { Download, Save } from "lucide-react";
 
 export type DocKind = "quote" | "invoice";
