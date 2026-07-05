@@ -5,6 +5,7 @@ import { DocumentEditor } from "@/components/document-editor";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import type { LineItem } from "@/lib/calc";
+import { fetchOutstandingForCustomer, CREDIT_EXCEEDED_MESSAGE } from "@/lib/credit";
 
 export const Route = createFileRoute("/_authenticated/quotes/$id")({ component: QuoteDetail });
 
