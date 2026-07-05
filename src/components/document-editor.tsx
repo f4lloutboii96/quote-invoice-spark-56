@@ -90,6 +90,7 @@ export function DocumentEditor({ kind, initial }: Props) {
           }
         }
       }
+      const payload = {
         user_id: u.user.id,
         number: form.number,
         customer_id: form.customer_id,
