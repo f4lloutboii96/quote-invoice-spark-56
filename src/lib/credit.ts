@@ -19,7 +19,7 @@ export async function fetchOutstandingForCustomer(customerId: string, excludeInv
     .from("invoices")
     .select("id,total,status")
     .eq("customer_id", customerId)
-    .in("status", OPEN_INVOICE_STATUSES as unknown as string[]);
+    .in("status", OPEN_INVOICE_STATUSES as unknown as ("draft" | "sent" | "overdue")[]);
   if (excludeInvoiceId) query = query.neq("id", excludeInvoiceId);
   const { data, error } = await query;
   if (error) throw error;
