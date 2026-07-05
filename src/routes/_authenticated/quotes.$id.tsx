@@ -51,6 +51,17 @@ function QuoteDetail() {
   async function convert() {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user || !data) return;
+    if (data.customer_id) {
+      const { data: cust } = await supabase.from("customers").select("account_type,credit_limit").eq("id", data.customer_id).maybeSingle();
+      const c = cust as unknown as { account_type: string; credit_limit: number } | null;
+      if (c?.account_type === "credit") {
+        const outstanding = await fetchOutstandingForCustomer(data.customer_id);
+        if (outstanding + Number(data.total || 0) > Number(c.credit_limit || 0)) {
+          toast.error(CREDIT_EXCEEDED_MESSAGE);
+          return;
+        }
+      }
+    }
     const { data: prof } = await supabase.from("profiles").select("invoice_counter").eq("id", u.user.id).maybeSingle();
     const next = ((prof?.invoice_counter as number | undefined) ?? 0) + 1;
     await supabase.from("profiles").update({ invoice_counter: next } as never).eq("id", u.user.id);
