@@ -16,37 +16,46 @@ export type Database = {
     Tables: {
       customers: {
         Row: {
+          account_type: Database["public"]["Enums"]["customer_account_type"]
           address: string | null
           company: string | null
           created_at: string
+          credit_limit: number
           email: string | null
           id: string
           name: string
           notes: string | null
+          payment_terms: string | null
           phone: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          account_type?: Database["public"]["Enums"]["customer_account_type"]
           address?: string | null
           company?: string | null
           created_at?: string
+          credit_limit?: number
           email?: string | null
           id?: string
           name: string
           notes?: string | null
+          payment_terms?: string | null
           phone?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          account_type?: Database["public"]["Enums"]["customer_account_type"]
           address?: string | null
           company?: string | null
           created_at?: string
+          credit_limit?: number
           email?: string | null
           id?: string
           name?: string
           notes?: string | null
+          payment_terms?: string | null
           phone?: string | null
           updated_at?: string
           user_id?: string
@@ -258,6 +267,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
+      customer_account_type: "cash" | "credit"
       invoice_status: "draft" | "sent" | "paid" | "overdue" | "cancelled"
       quote_status: "draft" | "sent" | "accepted" | "declined" | "expired"
     }
@@ -387,6 +397,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      customer_account_type: ["cash", "credit"],
       invoice_status: ["draft", "sent", "paid", "overdue", "cancelled"],
       quote_status: ["draft", "sent", "accepted", "declined", "expired"],
     },
