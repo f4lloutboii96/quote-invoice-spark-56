@@ -78,7 +78,18 @@ export function DocumentEditor({ kind, initial }: Props) {
     try {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Not signed in");
-      const payload = {
+      if (kind === "invoice" && form.customer_id && form.status !== "paid" && form.status !== "cancelled") {
+        const { data: cust } = await supabase.from("customers").select("account_type,credit_limit").eq("id", form.customer_id).maybeSingle();
+        const c = cust as unknown as { account_type: string; credit_limit: number } | null;
+        if (c?.account_type === "credit") {
+          const outstanding = await fetchOutstandingForCustomer(form.customer_id, form.id);
+          if (outstanding + Number(totals.total || 0) > Number(c.credit_limit || 0)) {
+            toast.error(CREDIT_EXCEEDED_MESSAGE);
+            setSaving(false);
+            return;
+          }
+        }
+      }
         user_id: u.user.id,
         number: form.number,
         customer_id: form.customer_id,
