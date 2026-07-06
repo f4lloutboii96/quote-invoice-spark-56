@@ -70,6 +70,7 @@ export type Database = {
           due_date: string | null
           id: string
           issue_date: string
+          job_id: string | null
           line_items: Json
           notes: string | null
           number: string
@@ -90,6 +91,7 @@ export type Database = {
           due_date?: string | null
           id?: string
           issue_date?: string
+          job_id?: string | null
           line_items?: Json
           notes?: string | null
           number: string
@@ -110,6 +112,7 @@ export type Database = {
           due_date?: string | null
           id?: string
           issue_date?: string
+          job_id?: string | null
           line_items?: Json
           notes?: string | null
           number?: string
@@ -132,10 +135,73 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "invoices_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "invoices_quote_id_fkey"
             columns: ["quote_id"]
             isOneToOne: false
             referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jobs: {
+        Row: {
+          created_at: string
+          customer_id: string | null
+          description: string | null
+          id: string
+          line_items: Json
+          notes: string | null
+          number: string | null
+          scheduled_date: string | null
+          site_address: string | null
+          status: Database["public"]["Enums"]["job_status"]
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          customer_id?: string | null
+          description?: string | null
+          id?: string
+          line_items?: Json
+          notes?: string | null
+          number?: string | null
+          scheduled_date?: string | null
+          site_address?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string | null
+          description?: string | null
+          id?: string
+          line_items?: Json
+          notes?: string | null
+          number?: string | null
+          scheduled_date?: string | null
+          site_address?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jobs_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
@@ -150,6 +216,7 @@ export type Database = {
           email: string | null
           id: string
           invoice_counter: number
+          job_counter: number
           logo_url: string | null
           phone: string | null
           quote_counter: number
@@ -167,6 +234,7 @@ export type Database = {
           email?: string | null
           id: string
           invoice_counter?: number
+          job_counter?: number
           logo_url?: string | null
           phone?: string | null
           quote_counter?: number
@@ -184,6 +252,7 @@ export type Database = {
           email?: string | null
           id?: string
           invoice_counter?: number
+          job_counter?: number
           logo_url?: string | null
           phone?: string | null
           quote_counter?: number
@@ -202,6 +271,7 @@ export type Database = {
           expiry_date: string | null
           id: string
           issue_date: string
+          job_id: string | null
           line_items: Json
           notes: string | null
           number: string
@@ -220,6 +290,7 @@ export type Database = {
           expiry_date?: string | null
           id?: string
           issue_date?: string
+          job_id?: string | null
           line_items?: Json
           notes?: string | null
           number: string
@@ -238,6 +309,7 @@ export type Database = {
           expiry_date?: string | null
           id?: string
           issue_date?: string
+          job_id?: string | null
           line_items?: Json
           notes?: string | null
           number?: string
@@ -257,6 +329,13 @@ export type Database = {
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "quotes_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
@@ -269,6 +348,7 @@ export type Database = {
     Enums: {
       customer_account_type: "cash" | "credit"
       invoice_status: "draft" | "sent" | "paid" | "overdue" | "cancelled"
+      job_status: "draft" | "in_progress" | "completed" | "cancelled"
       quote_status: "draft" | "sent" | "accepted" | "declined" | "expired"
     }
     CompositeTypes: {
@@ -399,6 +479,7 @@ export const Constants = {
     Enums: {
       customer_account_type: ["cash", "credit"],
       invoice_status: ["draft", "sent", "paid", "overdue", "cancelled"],
+      job_status: ["draft", "in_progress", "completed", "cancelled"],
       quote_status: ["draft", "sent", "accepted", "declined", "expired"],
     },
   },
