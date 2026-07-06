@@ -207,8 +207,8 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
   let iy = y + 9;
   const invRows: [string, string][] = [
     [`${doc.kind} Number`, doc.number || "—"],
+    ["Job Number", doc.job_number || "—"],
     ["Quote Reference", doc.quote_ref || "—"],
-    ["Job Reference", "—"],
     ["Purchase Order", "—"],
     ["VAT Number", profile.vat_registered && profile.vat_number ? profile.vat_number : "—"],
     ["Currency", currency],
