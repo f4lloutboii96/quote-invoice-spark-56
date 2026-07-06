@@ -109,7 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background border-t grid grid-cols-5">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background border-t grid grid-cols-6">
         {NAV.map((n) => {
           const active = location.pathname.startsWith(n.to);
           return (
