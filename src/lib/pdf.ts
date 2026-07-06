@@ -29,7 +29,7 @@ interface Customer {
 }
 
 interface DocData {
-  kind: "Quote" | "Invoice";
+  kind: "Quote" | "Invoice" | "Pro-forma Invoice";
   number: string;
   issue_date: string;
   end_date?: string | null;
@@ -43,6 +43,7 @@ interface DocData {
   terms?: string | null;
   status?: string;
   quote_ref?: string | null;
+  job_number?: string | null;
 }
 
 async function loadImageDataUrl(url: string): Promise<string | null> {
