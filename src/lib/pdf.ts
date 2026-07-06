@@ -429,13 +429,22 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
     y += termsH + gap;
   }
 
-  // Footer page numbers
+  // Footer page numbers + Pro-forma watermark
   const pageCount = pdf.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     pdf.setPage(i);
+    if (doc.kind === "Pro-forma Invoice") {
+      // Diagonal watermark across page centre
+      const gs = (pdf as unknown as { GState: new (o: { opacity: number }) => unknown; setGState: (g: unknown) => void });
+      try { gs.setGState(new gs.GState({ opacity: 0.14 })); } catch { /* ignore */ }
+      pdf.setFont("helvetica", "bold").setFontSize(70).setTextColor(20);
+      pdf.text("THIS IS NOT AN INVOICE", pageW / 2, pageH / 2, { align: "center", angle: 32 });
+      try { gs.setGState(new gs.GState({ opacity: 1 })); } catch { /* ignore */ }
+      pdf.setTextColor(20);
+    }
     pdf.setFont("helvetica", "normal").setFontSize(7.5).setTextColor(120);
     pdf.text(
-      `${profile.business_name || ""}  ·  ${doc.kind} ${doc.number}`,
+      `${profile.business_name || ""}  ·  ${doc.kind} ${doc.number}${doc.job_number ? "  ·  Job " + doc.job_number : ""}`,
       margin,
       pageH - 5,
     );
