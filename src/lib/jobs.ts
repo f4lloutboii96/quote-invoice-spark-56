@@ -1,0 +1,255 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { LineItem } from "./calc";
+import { documentTotals } from "./calc";
+import { generateDocumentPdf } from "./pdf";
+import { fetchOutstandingForCustomer, CREDIT_EXCEEDED_MESSAGE } from "./credit";
+
+export type JobStatus = "draft" | "in_progress" | "completed" | "cancelled";
+
+export interface JobRow {
+  id?: string;
+  number: string | null;
+  title: string;
+  customer_id: string | null;
+  description: string | null;
+  site_address: string | null;
+  scheduled_date: string | null;
+  status: JobStatus;
+  notes: string | null;
+  line_items: LineItem[];
+}
+
+export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
+  draft: "Draft",
+  in_progress: "In Progress",
+  completed: "Completed",
+  cancelled: "Cancelled",
+};
+
+export async function allocateJobNumber(userId: string): Promise<string> {
+  const { data: prof } = await supabase
+    .from("profiles")
+    .select("job_counter")
+    .eq("id", userId)
+    .maybeSingle();
+  const cur = (prof as { job_counter?: number } | null)?.job_counter ?? 9999;
+  const next = cur + 1;
+  await supabase.from("profiles").update({ job_counter: next }).eq("id", userId);
+  return String(next);
+}
+
+async function nextDocNumber(userId: string, kind: "quote" | "invoice") {
+  const col = kind === "quote" ? "quote_counter" : "invoice_counter";
+  const { data: prof } = await supabase.from("profiles").select(col).eq("id", userId).maybeSingle();
+  const rec = prof as unknown as Record<string, number> | null;
+  const next = ((rec?.[col] as number | undefined) ?? 0) + 1;
+  await supabase.from("profiles").update({ [col]: next } as never).eq("id", userId);
+  const year = new Date().getFullYear();
+  const prefix = kind === "quote" ? "PF" : "INV";
+  return `${prefix}-${year}-${String(next).padStart(4, "0")}`;
+}
+
+export async function saveJob(job: JobRow): Promise<JobRow> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Not signed in");
+  const number = job.number || (await allocateJobNumber(u.user.id));
+  const payload = {
+    user_id: u.user.id,
+    number,
+    title: job.title,
+    customer_id: job.customer_id,
+    description: job.description,
+    site_address: job.site_address,
+    scheduled_date: job.scheduled_date,
+    status: job.status,
+    notes: job.notes,
+    line_items: job.line_items as unknown as never,
+  };
+  if (job.id) {
+    const { error } = await supabase.from("jobs").update(payload as never).eq("id", job.id);
+    if (error) throw error;
+    return { ...job, number };
+  }
+  const { data, error } = await supabase.from("jobs").insert(payload as never).select("id").single();
+  if (error) throw error;
+  return { ...job, id: (data as { id: string }).id, number };
+}
+
+export async function generateJobDocument(
+  job: JobRow,
+  kind: "quote" | "invoice",
+): Promise<{ job: JobRow; documentNumber: string }> {
+  const saved = await saveJob(job);
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Not signed in");
+  const totals = documentTotals(saved.line_items);
+
+  let customer: Record<string, unknown> | null = null;
+  if (saved.customer_id) {
+    const { data } = await supabase.from("customers").select("*").eq("id", saved.customer_id).maybeSingle();
+    customer = data as Record<string, unknown> | null;
+  }
+
+  if (kind === "invoice" && customer && (customer.account_type as string) === "credit") {
+    const outstanding = await fetchOutstandingForCustomer(saved.customer_id!);
+    const limit = Number((customer.credit_limit as number) || 0);
+    if (outstanding + Number(totals.total || 0) > limit) {
+      throw new Error(CREDIT_EXCEEDED_MESSAGE);
+    }
+  }
+
+  const docNumber = await nextDocNumber(u.user.id, kind);
+  const today = new Date().toISOString().slice(0, 10);
+  const endDate =
+    kind === "quote"
+      ? new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10)
+      : new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+  const terms =
+    kind === "quote"
+      ? "Pro-forma valid for 30 days. This is not a VAT invoice."
+      : "Payment due within 14 days of invoice date.";
+
+  const commonPayload = {
+    user_id: u.user.id,
+    number: docNumber,
+    customer_id: saved.customer_id,
+    job_id: saved.id!,
+    status: "draft",
+    issue_date: today,
+    line_items: saved.line_items as unknown as never,
+    notes: saved.notes,
+    terms,
+    subtotal: totals.subtotal,
+    discount_total: totals.discount_total,
+    vat_total: totals.vat_total,
+    total: totals.total,
+  };
+  if (kind === "quote") {
+    const { error } = await supabase
+      .from("quotes")
+      .insert({ ...commonPayload, expiry_date: endDate } as never);
+    if (error) throw error;
+  } else {
+    const { error } = await supabase
+      .from("invoices")
+      .insert({ ...commonPayload, due_date: endDate } as never);
+    if (error) throw error;
+  }
+
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
+
+  await generateDocumentPdf(
+    {
+      kind: kind === "quote" ? "Pro-forma Invoice" : "Invoice",
+      number: docNumber,
+      job_number: saved.number,
+      issue_date: today,
+      end_date: endDate,
+      end_label: kind === "quote" ? "Valid Until" : "Due",
+      line_items: saved.line_items,
+      subtotal: totals.subtotal,
+      discount_total: totals.discount_total,
+      vat_total: totals.vat_total,
+      total: totals.total,
+      notes: saved.notes,
+      terms,
+    },
+    profile ?? {},
+    customer as never,
+  );
+
+  return { job: saved, documentNumber: docNumber };
+}
+
+export interface JobDocument {
+  id: string;
+  kind: "Pro-forma Invoice" | "Invoice";
+  number: string;
+  created_at: string;
+  total: number;
+  line_items: LineItem[];
+  notes: string | null;
+  terms: string | null;
+  issue_date: string;
+  end_date: string | null;
+  customer_id: string | null;
+  subtotal: number;
+  discount_total: number;
+  vat_total: number;
+}
+
+export async function fetchJobDocuments(jobId: string): Promise<JobDocument[]> {
+  const [q, i] = await Promise.all([
+    supabase.from("quotes").select("*").eq("job_id", jobId),
+    supabase.from("invoices").select("*").eq("job_id", jobId),
+  ]);
+  const quotes: JobDocument[] = (q.data ?? []).map((r) => {
+    const row = r as Record<string, unknown>;
+    return {
+      id: row.id as string,
+      kind: "Pro-forma Invoice",
+      number: row.number as string,
+      created_at: row.created_at as string,
+      total: Number(row.total ?? 0),
+      line_items: (row.line_items as unknown as LineItem[]) ?? [],
+      notes: (row.notes as string) ?? null,
+      terms: (row.terms as string) ?? null,
+      issue_date: row.issue_date as string,
+      end_date: (row.expiry_date as string) ?? null,
+      customer_id: (row.customer_id as string) ?? null,
+      subtotal: Number(row.subtotal ?? 0),
+      discount_total: Number(row.discount_total ?? 0),
+      vat_total: Number(row.vat_total ?? 0),
+    };
+  });
+  const invoices: JobDocument[] = (i.data ?? []).map((r) => {
+    const row = r as Record<string, unknown>;
+    return {
+      id: row.id as string,
+      kind: "Invoice",
+      number: row.number as string,
+      created_at: row.created_at as string,
+      total: Number(row.total ?? 0),
+      line_items: (row.line_items as unknown as LineItem[]) ?? [],
+      notes: (row.notes as string) ?? null,
+      terms: (row.terms as string) ?? null,
+      issue_date: row.issue_date as string,
+      end_date: (row.due_date as string) ?? null,
+      customer_id: (row.customer_id as string) ?? null,
+      subtotal: Number(row.subtotal ?? 0),
+      discount_total: Number(row.discount_total ?? 0),
+      vat_total: Number(row.vat_total ?? 0),
+    };
+  });
+  return [...quotes, ...invoices].sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export async function regenerateDocumentPdf(doc: JobDocument, jobNumber: string | null) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Not signed in");
+  const [{ data: profile }, custRes] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle(),
+    doc.customer_id
+      ? supabase.from("customers").select("*").eq("id", doc.customer_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  await generateDocumentPdf(
+    {
+      kind: doc.kind,
+      number: doc.number,
+      job_number: jobNumber,
+      issue_date: doc.issue_date,
+      end_date: doc.end_date,
+      end_label: doc.kind === "Pro-forma Invoice" ? "Valid Until" : "Due",
+      line_items: doc.line_items,
+      subtotal: doc.subtotal,
+      discount_total: doc.discount_total,
+      vat_total: doc.vat_total,
+      total: doc.total,
+      notes: doc.notes,
+      terms: doc.terms,
+    },
+    profile ?? {},
+    (custRes.data as never) ?? null,
+  );
+}
