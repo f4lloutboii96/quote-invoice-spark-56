@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       customers: {
         Row: {
+          account_code: string | null
           account_type: Database["public"]["Enums"]["customer_account_type"]
           address: string | null
           company: string | null
@@ -31,6 +32,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          account_code?: string | null
           account_type?: Database["public"]["Enums"]["customer_account_type"]
           address?: string | null
           company?: string | null
@@ -46,6 +48,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          account_code?: string | null
           account_type?: Database["public"]["Enums"]["customer_account_type"]
           address?: string | null
           company?: string | null
