@@ -167,5 +167,3 @@ export function CustomerPicker({
   );
 }
 
-// keep Search import so tree-shaking doesn't complain if reused elsewhere
-void Search;
