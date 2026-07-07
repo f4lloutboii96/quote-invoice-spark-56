@@ -145,10 +145,6 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="p-4 rounded-2xl border bg-card space-y-3">
               <div>
-                <Label>Job title</Label>
-                <Input value={job.title} onChange={(e) => setJob({ ...job, title: e.target.value })} placeholder="Bathroom refit, van service…" />
-              </div>
-              <div>
                 <Label>Customer</Label>
                 <CustomerPicker value={job.customer_id} onChange={(v) => setJob({ ...job, customer_id: v })} />
               </div>
@@ -175,10 +171,6 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
               <div>
                 <Label>Site address</Label>
                 <Textarea rows={3} value={job.site_address ?? ""} onChange={(e) => setJob({ ...job, site_address: e.target.value })} placeholder="Where the work is happening" />
-              </div>
-              <div>
-                <Label>Description of work</Label>
-                <Textarea rows={4} value={job.description ?? ""} onChange={(e) => setJob({ ...job, description: e.target.value })} />
               </div>
             </div>
           </div>
