@@ -14,6 +14,7 @@ interface Customer {
   id: string; name: string; company: string | null; email: string | null;
   phone: string | null; address: string | null; notes: string | null;
   account_type: AccountType; credit_limit: number; payment_terms: string | null;
+  account_code: string | null;
 }
 interface InvoiceRow { id: string; number: string; status: string; issue_date: string; due_date: string | null; total: number; }
 
