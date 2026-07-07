@@ -55,7 +55,7 @@ export function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChan
       const pat = `%${term}%`;
       const [jobs, c, qs, iv] = await Promise.all([
         supabase.from("jobs").select("id,number,title,customer:customers(name,company)").or(`number.ilike.${pat},title.ilike.${pat}`).limit(8),
-        supabase.from("customers").select("id,name,company,email").or(`name.ilike.${pat},company.ilike.${pat},email.ilike.${pat}`).limit(6),
+        supabase.from("customers").select("id,name,company,email,phone,account_code").or(`name.ilike.${pat},company.ilike.${pat},email.ilike.${pat},phone.ilike.${pat},account_code.ilike.${pat}`).limit(6),
         supabase.from("quotes").select("id,number,job_id").ilike("number", pat).limit(6),
         supabase.from("invoices").select("id,number,job_id").ilike("number", pat).limit(6),
       ]);
@@ -65,7 +65,7 @@ export function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChan
           const cust = (x as unknown as { customer: { name?: string; company?: string } | null }).customer;
           return { type: "job" as const, id: x.id, jobId: x.id, primary: `#${x.number ?? "—"} ${x.title || ""}`.trim(), secondary: cust?.company || cust?.name || undefined };
         }),
-        ...(c.data ?? []).map((x) => ({ type: "customer" as const, id: x.id, primary: x.name, secondary: x.company ?? x.email ?? undefined })),
+        ...(c.data ?? []).map((x) => ({ type: "customer" as const, id: x.id, primary: x.name, secondary: [x.account_code, x.company ?? x.email ?? x.phone].filter(Boolean).join(" · ") || undefined })),
         ...(qs.data ?? []).map((x) => ({ type: "quote" as const, id: x.id, jobId: x.job_id, primary: `Pro-forma ${x.number}`, secondary: x.job_id ? "→ Job" : undefined })),
         ...(iv.data ?? []).map((x) => ({ type: "invoice" as const, id: x.id, jobId: x.job_id, primary: `Invoice ${x.number}`, secondary: x.job_id ? "→ Job" : undefined })),
       ]);

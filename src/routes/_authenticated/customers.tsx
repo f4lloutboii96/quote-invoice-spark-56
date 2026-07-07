@@ -1,17 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Plus, Search, Trash2, Pencil, Mail, Phone, Wallet, CreditCard } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { PAYMENT_TERMS_OPTIONS, type AccountType } from "@/lib/credit";
+import { type AccountType } from "@/lib/credit";
+import { CustomerFormDialog, type CustomerFormValues } from "@/components/customer-form-dialog";
 
 export const Route = createFileRoute("/_authenticated/customers")({ component: CustomersPage });
 
@@ -19,11 +15,12 @@ interface Customer {
   id: string; name: string; company: string | null; email: string | null;
   phone: string | null; address: string | null; notes: string | null;
   account_type: AccountType; credit_limit: number; payment_terms: string | null;
+  account_code: string | null;
 }
 
 function CustomersPage() {
   const [q, setQ] = useState("");
-  const [editing, setEditing] = useState<Customer | null>(null);
+  const [editing, setEditing] = useState<CustomerFormValues | null>(null);
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
 
@@ -39,11 +36,11 @@ function CustomersPage() {
   const filtered = data.filter((c) => {
     const term = q.trim().toLowerCase();
     if (!term) return true;
-    return [c.name, c.company, c.email, c.phone].some((x) => x?.toLowerCase().includes(term));
+    return [c.name, c.company, c.email, c.phone, c.account_code].some((x) => x?.toLowerCase().includes(term));
   });
 
   function openNew() { setEditing(null); setOpen(true); }
-  function openEdit(c: Customer) { setEditing(c); setOpen(true); }
+  function openEdit(c: Customer) { setEditing(c as CustomerFormValues); setOpen(true); }
 
   const del = useMutation({
     mutationFn: async (id: string) => {
@@ -66,7 +63,7 @@ function CustomersPage() {
 
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search customers…" className="pl-9 h-11" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, company, phone, account code…" className="pl-9 h-11" />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -82,9 +79,16 @@ function CustomersPage() {
                 <Button size="icon" variant="ghost" onClick={() => del.mutate(c.id)}><Trash2 className="h-4 w-4" /></Button>
               </div>
             </div>
-            <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full border">
-              {c.account_type === "credit" ? <CreditCard className="h-3 w-3" /> : <Wallet className="h-3 w-3" />}
-              {c.account_type === "credit" ? "Trade Credit" : "Cash"}
+            <div className="mt-2 flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full border">
+                {c.account_type === "credit" ? <CreditCard className="h-3 w-3" /> : <Wallet className="h-3 w-3" />}
+                {c.account_type === "credit" ? "Trade Credit" : "Cash"}
+              </span>
+              {c.account_code && (
+                <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full border bg-muted/50">
+                  {c.account_code}
+                </span>
+              )}
             </div>
             <div className="mt-3 space-y-1 text-sm text-muted-foreground">
               {c.email && <div className="flex items-center gap-2 truncate"><Mail className="h-3 w-3 shrink-0" /> {c.email}</div>}
@@ -99,97 +103,16 @@ function CustomersPage() {
         )}
       </div>
 
-      <CustomerDialog open={open} onOpenChange={setOpen} customer={editing} onSaved={() => qc.invalidateQueries({ queryKey: ["customers"] })} />
+      <CustomerFormDialog
+        open={open}
+        onOpenChange={setOpen}
+        customer={editing}
+        onSaved={() => {
+          qc.invalidateQueries({ queryKey: ["customers"] });
+          qc.invalidateQueries({ queryKey: ["customers-picker"] });
+        }}
+      />
     </div>
   );
 }
 
-function CustomerDialog({ open, onOpenChange, customer, onSaved }:
-  { open: boolean; onOpenChange: (v: boolean) => void; customer: Customer | null; onSaved: () => void }) {
-  const [form, setForm] = useState<Partial<Customer>>({});
-  useEffect(() => {
-    if (open) setForm(customer ?? { name: "", account_type: "cash", credit_limit: 0, payment_terms: null });
-  }, [open, customer]);
-
-  const accountType: AccountType = (form.account_type as AccountType) ?? "cash";
-
-  async function save() {
-    if (!form.name?.trim()) { toast.error("Name is required"); return; }
-    if (!form.account_type) { toast.error("Account type is required"); return; }
-    const { data: u } = await supabase.auth.getUser();
-    if (!u.user) return;
-    const payload = {
-      name: form.name,
-      company: form.company ?? null,
-      email: form.email ?? null,
-      phone: form.phone ?? null,
-      address: form.address ?? null,
-      notes: form.notes ?? null,
-      account_type: form.account_type,
-      credit_limit: accountType === "credit" ? Number(form.credit_limit) || 0 : 0,
-      payment_terms: accountType === "credit" ? (form.payment_terms ?? null) : null,
-    };
-    if (customer) {
-      const { error } = await supabase.from("customers").update(payload as never).eq("id", customer.id);
-      if (error) { toast.error(error.message); return; }
-      toast.success("Customer updated");
-    } else {
-      const { error } = await supabase.from("customers").insert({ user_id: u.user.id, ...payload } as never);
-      if (error) { toast.error(error.message); return; }
-      toast.success("Customer added");
-    }
-    onSaved();
-    onOpenChange(false);
-    setForm({});
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setForm({}); }}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{customer ? "Edit customer" : "New customer"}</DialogTitle></DialogHeader>
-        <div className="grid gap-3">
-          <div><Label>Name *</Label><Input value={form.name ?? ""} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-          <div><Label>Company</Label><Input value={form.company ?? ""} onChange={(e) => setForm({ ...form, company: e.target.value })} /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><Label>Email</Label><Input type="email" value={form.email ?? ""} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-            <div><Label>Phone</Label><Input value={form.phone ?? ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
-          </div>
-          <div>
-            <Label>Account Type *</Label>
-            <Select value={accountType} onValueChange={(v) => setForm({ ...form, account_type: v as AccountType })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="cash">Cash Account</SelectItem>
-                <SelectItem value="credit">Trade Credit Account</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {accountType === "credit" && (
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-lg border bg-muted/30">
-              <div>
-                <Label>Credit Limit</Label>
-                <Input type="number" min="0" step="0.01" value={form.credit_limit ?? 0}
-                  onChange={(e) => setForm({ ...form, credit_limit: parseFloat(e.target.value) || 0 })} />
-              </div>
-              <div>
-                <Label>Payment Terms</Label>
-                <Select value={form.payment_terms ?? ""} onValueChange={(v) => setForm({ ...form, payment_terms: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
-                  <SelectContent>
-                    {PAYMENT_TERMS_OPTIONS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          )}
-          <div><Label>Address</Label><Textarea rows={2} value={form.address ?? ""} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
-          <div><Label>Notes</Label><Textarea rows={2} value={form.notes ?? ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={save}>Save</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}

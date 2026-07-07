@@ -14,6 +14,7 @@ interface Customer {
   id: string; name: string; company: string | null; email: string | null;
   phone: string | null; address: string | null; notes: string | null;
   account_type: AccountType; credit_limit: number; payment_terms: string | null;
+  account_code: string | null;
 }
 interface InvoiceRow { id: string; number: string; status: string; issue_date: string; due_date: string | null; total: number; }
 
@@ -70,9 +71,16 @@ function CustomerDetail() {
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">{customer.name}</h1>
           {customer.company && <p className="text-sm text-muted-foreground mt-1">{customer.company}</p>}
         </div>
-        <div className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full border">
-          {isCredit ? <CreditCard className="h-3.5 w-3.5" /> : <Wallet className="h-3.5 w-3.5" />}
-          {isCredit ? "Trade Credit Account" : "Cash Account"}
+        <div className="flex items-center gap-2 flex-wrap">
+          {customer.account_code && (
+            <span className="font-mono text-xs font-semibold px-3 py-1 rounded-full border bg-muted/50">
+              {customer.account_code}
+            </span>
+          )}
+          <div className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full border">
+            {isCredit ? <CreditCard className="h-3.5 w-3.5" /> : <Wallet className="h-3.5 w-3.5" />}
+            {isCredit ? "Trade Credit Account" : "Cash Account"}
+          </div>
         </div>
       </div>
 
