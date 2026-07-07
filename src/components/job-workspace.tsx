@@ -60,10 +60,6 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
   });
 
   async function handleSave() {
-    if (!job.title.trim()) {
-      toast.error("Give the job a title");
-      return;
-    }
     setBusy("save");
     try {
       const saved = await saveJob(job);
@@ -78,16 +74,12 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
   }
 
   async function handleGenerate(kind: "quote" | "invoice") {
-    if (!job.title.trim()) {
-      toast.error("Give the job a title before generating documents");
-      return;
-    }
     if (!job.customer_id) {
       toast.error("Select a customer first");
       return;
     }
     if (job.line_items.length === 0) {
-      toast.error("Add at least one line item");
+      toast.error("Add at least one work line");
       return;
     }
     setBusy(kind === "quote" ? "proforma" : "invoice");
