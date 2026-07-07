@@ -72,7 +72,7 @@ function JobsList() {
               </div>
               <div className="min-w-0">
                 <div className="font-semibold truncate">
-                  {j.number ? `#${j.number} · ` : ""}{j.title || "Untitled job"}
+                  {j.number ? `Job #${j.number}` : "New job"}
                 </div>
                 <div className="text-xs text-muted-foreground truncate">
                   {j.customer?.company || j.customer?.name || "No customer"}

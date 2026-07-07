@@ -60,10 +60,6 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
   });
 
   async function handleSave() {
-    if (!job.title.trim()) {
-      toast.error("Give the job a title");
-      return;
-    }
     setBusy("save");
     try {
       const saved = await saveJob(job);
@@ -78,16 +74,12 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
   }
 
   async function handleGenerate(kind: "quote" | "invoice") {
-    if (!job.title.trim()) {
-      toast.error("Give the job a title before generating documents");
-      return;
-    }
     if (!job.customer_id) {
       toast.error("Select a customer first");
       return;
     }
     if (job.line_items.length === 0) {
-      toast.error("Add at least one line item");
+      toast.error("Add at least one work line");
       return;
     }
     setBusy(kind === "quote" ? "proforma" : "invoice");
@@ -143,7 +135,7 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
       <Tabs defaultValue="details" className="w-full">
         <TabsList>
           <TabsTrigger value="details">Details</TabsTrigger>
-          <TabsTrigger value="items">Line Items</TabsTrigger>
+          <TabsTrigger value="items">Work Lines</TabsTrigger>
           <TabsTrigger value="documents" disabled={!job.id}>
             Documents{docsQuery.data ? ` (${docsQuery.data.length})` : ""}
           </TabsTrigger>
@@ -152,10 +144,6 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
         <TabsContent value="details" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="p-4 rounded-2xl border bg-card space-y-3">
-              <div>
-                <Label>Job title</Label>
-                <Input value={job.title} onChange={(e) => setJob({ ...job, title: e.target.value })} placeholder="Bathroom refit, van service…" />
-              </div>
               <div>
                 <Label>Customer</Label>
                 <CustomerPicker value={job.customer_id} onChange={(v) => setJob({ ...job, customer_id: v })} />
@@ -183,10 +171,6 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
               <div>
                 <Label>Site address</Label>
                 <Textarea rows={3} value={job.site_address ?? ""} onChange={(e) => setJob({ ...job, site_address: e.target.value })} placeholder="Where the work is happening" />
-              </div>
-              <div>
-                <Label>Description of work</Label>
-                <Textarea rows={4} value={job.description ?? ""} onChange={(e) => setJob({ ...job, description: e.target.value })} />
               </div>
             </div>
           </div>
