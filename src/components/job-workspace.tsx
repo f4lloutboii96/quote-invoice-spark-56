@@ -135,7 +135,7 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
       <Tabs defaultValue="details" className="w-full">
         <TabsList>
           <TabsTrigger value="details">Details</TabsTrigger>
-          <TabsTrigger value="items">Line Items</TabsTrigger>
+          <TabsTrigger value="items">Work Lines</TabsTrigger>
           <TabsTrigger value="documents" disabled={!job.id}>
             Documents{docsQuery.data ? ` (${docsQuery.data.length})` : ""}
           </TabsTrigger>
