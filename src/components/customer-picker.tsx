@@ -1,13 +1,14 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronsUpDown, Plus } from "lucide-react";
+import { Search, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Command,
   CommandEmpty,
@@ -16,7 +17,6 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { cn } from "@/lib/utils";
 import { CustomerFormDialog } from "@/components/customer-form-dialog";
 
 interface CustomerOption {
@@ -35,7 +35,7 @@ export function CustomerPicker({
   onChange: (v: string | null) => void;
 }) {
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
 
   const { data = [] } = useQuery({
@@ -50,49 +50,58 @@ export function CustomerPicker({
     },
   });
 
-  const selected = useMemo(
-    () => data.find((c) => c.id === value) ?? null,
-    [data, value],
-  );
+  const selected = data.find((c) => c.id === value) ?? null;
+
+  const displayText = selected
+    ? `${selected.name}${selected.account_code ? ` (${selected.account_code})` : ""}`
+    : "No customer selected";
 
   return (
-    <div className="flex gap-2">
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            role="combobox"
-            className="flex-1 justify-between font-normal"
-          >
-            <span className="truncate text-left">
-              {selected ? (
-                <>
-                  {selected.name}
-                  {selected.company ? ` · ${selected.company}` : ""}
-                  {selected.account_code ? (
-                    <span className="ml-2 font-mono text-xs text-muted-foreground">
-                      {selected.account_code}
-                    </span>
-                  ) : null}
-                </>
-              ) : (
-                <span className="text-muted-foreground">Select customer</span>
-              )}
-            </span>
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="p-0 w-[--radix-popover-trigger-width] min-w-[280px]" align="start">
+    <div className="w-full space-y-2">
+      <div
+        title={selected ? displayText : undefined}
+        aria-readonly="true"
+        className="w-full h-10 px-3 flex items-center rounded-md border border-input bg-muted/40 text-sm"
+      >
+        <span
+          className={`truncate ${selected ? "" : "text-muted-foreground italic"}`}
+        >
+          {displayText}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setSearchOpen(true)}
+          className="w-full"
+        >
+          <Search className="h-4 w-4 mr-2" /> Search Customer
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setNewOpen(true)}
+          className="w-full"
+        >
+          <Plus className="h-4 w-4 mr-2" /> New Customer
+        </Button>
+      </div>
+
+      <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+        <DialogContent className="p-0 overflow-hidden max-w-lg">
+          <DialogHeader className="px-4 pt-4">
+            <DialogTitle>Search customer</DialogTitle>
+          </DialogHeader>
           <Command
-            filter={(val, search) => {
-              // val is a composite of searchable fields joined by |
-              return val.toLowerCase().includes(search.toLowerCase()) ? 1 : 0;
-            }}
+            filter={(val, search) =>
+              val.toLowerCase().includes(search.toLowerCase()) ? 1 : 0
+            }
           >
-            <CommandInput placeholder="Name, company, phone, code…" />
-            <CommandList>
+            <CommandInput placeholder="Name, company, phone, account code…" />
+            <CommandList className="max-h-[60vh]">
               <CommandEmpty>
-                <div className="text-sm text-muted-foreground p-2">
+                <div className="text-sm text-muted-foreground p-4 text-center">
                   No customers found.
                 </div>
               </CommandEmpty>
@@ -110,15 +119,9 @@ export function CustomerPicker({
                       value={searchable}
                       onSelect={() => {
                         onChange(c.id);
-                        setOpen(false);
+                        setSearchOpen(false);
                       }}
                     >
-                      <Check
-                        className={cn(
-                          "mr-2 h-4 w-4",
-                          value === c.id ? "opacity-100" : "opacity-0",
-                        )}
-                      />
                       <div className="flex-1 min-w-0">
                         <div className="truncate">
                           {c.name}
@@ -142,16 +145,8 @@ export function CustomerPicker({
               </CommandGroup>
             </CommandList>
           </Command>
-        </PopoverContent>
-      </Popover>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => setNewOpen(true)}
-        className="shrink-0"
-      >
-        <Plus className="h-4 w-4 mr-1" /> New
-      </Button>
+        </DialogContent>
+      </Dialog>
 
       <CustomerFormDialog
         open={newOpen}
@@ -166,4 +161,3 @@ export function CustomerPicker({
     </div>
   );
 }
-
