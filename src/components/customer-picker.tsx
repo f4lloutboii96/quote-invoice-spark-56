@@ -61,30 +61,32 @@ export function CustomerPicker({
       <div
         title={selected ? displayText : undefined}
         aria-readonly="true"
-        className="w-full h-10 px-3 flex items-center rounded-md border border-input bg-muted/40 text-sm"
+        className="w-full h-10 px-3 flex items-center rounded-md border border-input bg-muted/40 text-sm cursor-default select-none"
       >
         <span
-          className={`truncate ${selected ? "" : "text-muted-foreground italic"}`}
+          className={`block w-full truncate ${selected ? "" : "text-muted-foreground italic"}`}
         >
           {displayText}
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2">
         <Button
           type="button"
           variant="outline"
           onClick={() => setSearchOpen(true)}
-          className="w-full"
+          className="w-full h-10 min-w-0 whitespace-nowrap"
         >
-          <Search className="h-4 w-4 mr-2" /> Search Customer
+          <Search className="h-4 w-4 mr-2 shrink-0" />
+          <span className="truncate">Search Customer</span>
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => setNewOpen(true)}
-          className="w-full"
+          className="w-full h-10 min-w-0 whitespace-nowrap"
         >
-          <Plus className="h-4 w-4 mr-2" /> New Customer
+          <Plus className="h-4 w-4 mr-2 shrink-0" />
+          <span className="truncate">New Customer</span>
         </Button>
       </div>
 

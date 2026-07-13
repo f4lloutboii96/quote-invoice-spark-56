@@ -143,16 +143,16 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
 
         <TabsContent value="details" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="p-4 rounded-2xl border bg-card space-y-3">
-              <div>
+            <div className="p-4 rounded-2xl border bg-card space-y-4">
+              <div className="space-y-2">
                 <Label>Customer</Label>
                 <CustomerPicker value={job.customer_id} onChange={(v) => setJob({ ...job, customer_id: v })} />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="min-w-0 space-y-2">
                   <Label>Status</Label>
                   <Select value={job.status} onValueChange={(v) => setJob({ ...job, status: v as JobStatus })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="w-full h-10"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {(Object.keys(JOB_STATUS_LABEL) as JobStatus[]).map((s) => (
                         <SelectItem key={s} value={s}>{JOB_STATUS_LABEL[s]}</SelectItem>
@@ -160,9 +160,9 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
                     </SelectContent>
                   </Select>
                 </div>
-                <div>
+                <div className="min-w-0 space-y-2">
                   <Label>Scheduled date</Label>
-                  <Input type="date" value={job.scheduled_date ?? ""} onChange={(e) => setJob({ ...job, scheduled_date: e.target.value || null })} />
+                  <Input type="date" className="w-full h-10" value={job.scheduled_date ?? ""} onChange={(e) => setJob({ ...job, scheduled_date: e.target.value || null })} />
                 </div>
               </div>
             </div>
