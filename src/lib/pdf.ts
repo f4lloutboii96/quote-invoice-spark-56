@@ -195,8 +195,11 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
     pdf.setFont("helvetica", "bold").setFontSize(12.5).setTextColor(20);
     pdf.text(clampText(profile.business_name || "Your Business", headerLeftW - (fx - leftX) - 4), fx, fyTop + 3.2);
     pdf.setFont("helvetica", "normal").setFontSize(7.8).setTextColor(20);
+    const addressLines = profile.address
+      ? String(profile.address).split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+      : [];
     const bizLines = [
-      profile.address,
+      ...addressLines,
       profile.phone ? `Tel: ${profile.phone}` : null,
       profile.email,
       profile.website,
