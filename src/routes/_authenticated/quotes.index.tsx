@@ -44,7 +44,7 @@ function QuotesList() {
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">Quotes</h1>
           <p className="text-sm text-muted-foreground mt-1">{data.length} total</p>
         </div>
-        <Button asChild><Link to="/quotes/new"><Plus className="h-4 w-4 mr-2" /> New quote</Link></Button>
+        <Button asChild><Link to="/jobs/new"><Plus className="h-4 w-4 mr-2" /> New Job</Link></Button>
       </div>
 
       <div className="relative">
@@ -74,7 +74,7 @@ function QuotesList() {
         })}
         {filtered.length === 0 && (
           <div className="p-12 text-center text-sm text-muted-foreground">
-            No quotes yet. <Link to="/quotes/new" className="underline">Create one</Link>.
+            No pro-formas yet. <Link to="/jobs/new" className="underline">Create a job</Link>.
           </div>
         )}
       </div>

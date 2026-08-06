@@ -5,7 +5,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { formatMoney } from "@/lib/format";
 import { StatusBadge } from "@/components/status-badge";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { FileText, Receipt, Users, ArrowUpRight } from "lucide-react";
+import { FileText, Receipt, Users, ArrowUpRight, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({ component: Dashboard });
@@ -96,10 +96,20 @@ function Dashboard() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button asChild variant="outline"><Link to="/quotes/new">New quote</Link></Button>
-          <Button asChild><Link to="/invoices/new">New invoice</Link></Button>
+          <Button asChild><Link to="/jobs/new"><Briefcase className="h-4 w-4 mr-2" /> New Job</Link></Button>
         </div>
       </div>
+
+      <div className="rounded-2xl border bg-card p-4 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
+        {["New Job", "Select or create customer", "Add work lines", "Save job or generate pro-forma", "Generate invoice"].map((step, i, arr) => (
+          <span key={step} className="flex items-center gap-2">
+            <span className="px-2.5 py-1 rounded-full border bg-background text-foreground">{i + 1}. {step}</span>
+            {i < arr.length - 1 && <span aria-hidden>→</span>}
+          </span>
+        ))}
+      </div>
+
+
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {kpis.map((k) => (
@@ -153,15 +163,16 @@ function Dashboard() {
               );
             })}
             {(!recentInvoices || recentInvoices.length === 0) && (
-              <li className="text-sm text-muted-foreground">No invoices yet. <Link to="/invoices/new" className="underline">Create one</Link>.</li>
+              <li className="text-sm text-muted-foreground">No invoices yet. <Link to="/jobs/new" className="underline">Create a job</Link>.</li>
             )}
           </ul>
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-4">
+        <QuickCard to="/jobs" icon={Briefcase} title="Jobs" body="Every job starts here." />
         <QuickCard to="/customers" icon={Users} title="Customers" body="Add and manage clients." />
-        <QuickCard to="/quotes" icon={FileText} title="Quotes" body="Send professional quotes." />
+        <QuickCard to="/quotes" icon={FileText} title="Pro-formas" body="Generated from a job." />
         <QuickCard to="/invoices" icon={Receipt} title="Invoices" body="Track what you're owed." />
       </div>
     </div>
