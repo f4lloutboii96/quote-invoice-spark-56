@@ -17,12 +17,13 @@ function Dashboard() {
   const { data: stats } = useQuery({
     queryKey: ["dashboard-stats"],
     queryFn: async () => {
-      const [quotes, invoices] = await Promise.all([
-        supabase.from("quotes").select("id,status,total,created_at,updated_at"),
-        supabase.from("invoices").select("id,status,total,due_date,paid_date,created_at,updated_at,issue_date"),
+      const [jobs, invoices] = await Promise.all([
+        supabase.from("jobs").select("id"),
+        supabase.from("invoices").select("id,status,total,due_date,paid_date,created_at,updated_at,issue_date,job_id"),
       ]);
-      const qs = quotes.data ?? [];
+      const js = jobs.data ?? [];
       const ivs = invoices.data ?? [];
+      const invoicedJobIds = new Set(ivs.map((i) => i.job_id).filter(Boolean) as string[]);
       const today = new Date().toISOString().slice(0, 10);
       const outstanding = ivs.filter((i) => i.status === "sent" || i.status === "overdue").reduce((s, i) => s + Number(i.total ?? 0), 0);
       const paidTotal = ivs.filter((i) => i.status === "paid").reduce((s, i) => s + Number(i.total ?? 0), 0);
@@ -42,10 +43,8 @@ function Dashboard() {
       }
 
       return {
-        quotesCreated: qs.length,
-        quotesAccepted: qs.filter((q) => q.status === "accepted").length,
-        quotesPending: qs.filter((q) => q.status === "sent" || q.status === "draft").length,
-        invoicesSent: ivs.filter((i) => i.status === "sent" || i.status === "overdue" || i.status === "paid").length,
+        invoicedJobs: js.filter((j) => invoicedJobIds.has(j.id)).length,
+        openJobs: js.filter((j) => !invoicedJobIds.has(j.id)).length,
         invoicesPaid: ivs.filter((i) => i.status === "paid").length,
         outstanding,
         paidTotal,
@@ -71,17 +70,11 @@ function Dashboard() {
     },
   });
 
-  const outstandingByStatus = [
-    { name: "Sent", value: (stats && recentInvoices ? undefined : 0) },
-  ];
-
   const kpis = [
     { label: "Outstanding", value: formatMoney(stats?.outstanding ?? 0, currency), accent: true },
     { label: "Paid (all time)", value: formatMoney(stats?.paidTotal ?? 0, currency) },
-    { label: "Quotes created", value: String(stats?.quotesCreated ?? 0) },
-    { label: "Quotes accepted", value: String(stats?.quotesAccepted ?? 0) },
-    { label: "Quotes pending", value: String(stats?.quotesPending ?? 0) },
-    { label: "Invoices sent", value: String(stats?.invoicesSent ?? 0) },
+    { label: "Open jobs", value: String(stats?.openJobs ?? 0) },
+    { label: "Invoiced jobs", value: String(stats?.invoicedJobs ?? 0) },
     { label: "Invoices paid", value: String(stats?.invoicesPaid ?? 0) },
     { label: "Customers", value: String(customersCount ?? 0) },
   ];
@@ -100,18 +93,8 @@ function Dashboard() {
         </div>
       </div>
 
-      <div className="rounded-2xl border bg-card p-4 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
-        {["New Job", "Select or create customer", "Add work lines", "Save job or generate pro-forma", "Generate invoice"].map((step, i, arr) => (
-          <span key={step} className="flex items-center gap-2">
-            <span className="px-2.5 py-1 rounded-full border bg-background text-foreground">{i + 1}. {step}</span>
-            {i < arr.length - 1 && <span aria-hidden>→</span>}
-          </span>
-        ))}
-      </div>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
 
-
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {kpis.map((k) => (
           <div key={k.label} className={`p-4 rounded-2xl border ${k.accent ? "bg-foreground text-background" : "bg-card"}`}>
             <div className={`text-xs ${k.accent ? "text-background/60" : "text-muted-foreground"}`}>{k.label}</div>
