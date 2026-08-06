@@ -43,6 +43,7 @@ async function generateUniqueTradeCode(userId: string): Promise<string> {
       .from("customers")
       .select("id")
       .eq("user_id", userId)
+      .eq("account_type", "credit")
       .eq("account_code", code)
       .maybeSingle();
     if (!data) return code;
