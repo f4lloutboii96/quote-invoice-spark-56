@@ -100,6 +100,17 @@ function Dashboard() {
         </div>
       </div>
 
+      <div className="rounded-2xl border bg-card p-4 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
+        {["New Job", "Select or create customer", "Add work lines", "Save job or generate pro-forma", "Generate invoice"].map((step, i, arr) => (
+          <span key={step} className="flex items-center gap-2">
+            <span className="px-2.5 py-1 rounded-full border bg-background text-foreground">{i + 1}. {step}</span>
+            {i < arr.length - 1 && <span aria-hidden>→</span>}
+          </span>
+        ))}
+      </div>
+
+
+
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {kpis.map((k) => (
           <div key={k.label} className={`p-4 rounded-2xl border ${k.accent ? "bg-foreground text-background" : "bg-card"}`}>
