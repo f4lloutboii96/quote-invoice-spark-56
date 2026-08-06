@@ -25,6 +25,7 @@ interface Customer {
   account_type?: string | null;
   payment_terms?: number | string | null;
   account_number?: string | null;
+  account_code?: string | null;
   id?: string | null;
 }
 
@@ -150,7 +151,7 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
 
   const acctType = customer?.account_type === "credit" ? "Trade Credit Account" : customer ? "Cash Account" : "—";
   const payTerms = customer?.payment_terms != null ? `${customer.payment_terms} days` : "On receipt";
-  const acctCode = customer?.account_number || "—";
+  const acctCode = customer?.account_code || customer?.account_number || "—";
 
   const invRows: [string, string][] = [
     [`${doc.kind === "Quote" ? "Quote" : "Invoice"} Number`, doc.number || "—"],
