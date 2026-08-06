@@ -5,7 +5,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { formatMoney } from "@/lib/format";
 import { StatusBadge } from "@/components/status-badge";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { FileText, Receipt, Users, ArrowUpRight } from "lucide-react";
+import { FileText, Receipt, Users, ArrowUpRight, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({ component: Dashboard });
@@ -152,15 +152,16 @@ function Dashboard() {
               );
             })}
             {(!recentInvoices || recentInvoices.length === 0) && (
-              <li className="text-sm text-muted-foreground">No invoices yet. <Link to="/invoices/new" className="underline">Create one</Link>.</li>
+              <li className="text-sm text-muted-foreground">No invoices yet. <Link to="/jobs/new" className="underline">Create a job</Link>.</li>
             )}
           </ul>
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-4">
+        <QuickCard to="/jobs" icon={Briefcase} title="Jobs" body="Every job starts here." />
         <QuickCard to="/customers" icon={Users} title="Customers" body="Add and manage clients." />
-        <QuickCard to="/quotes" icon={FileText} title="Quotes" body="Send professional quotes." />
+        <QuickCard to="/quotes" icon={FileText} title="Pro-formas" body="Generated from a job." />
         <QuickCard to="/invoices" icon={Receipt} title="Invoices" body="Track what you're owed." />
       </div>
     </div>

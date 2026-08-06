@@ -44,7 +44,7 @@ function InvoicesList() {
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">Invoices</h1>
           <p className="text-sm text-muted-foreground mt-1">{data.length} total</p>
         </div>
-        <Button asChild><Link to="/invoices/new"><Plus className="h-4 w-4 mr-2" /> New invoice</Link></Button>
+        <Button asChild><Link to="/jobs/new"><Plus className="h-4 w-4 mr-2" /> New Job</Link></Button>
       </div>
 
       <div className="relative">
@@ -74,7 +74,7 @@ function InvoicesList() {
         })}
         {filtered.length === 0 && (
           <div className="p-12 text-center text-sm text-muted-foreground">
-            No invoices yet. <Link to="/invoices/new" className="underline">Create one</Link>.
+            No invoices yet. <Link to="/jobs/new" className="underline">Create a job</Link>.
           </div>
         )}
       </div>
