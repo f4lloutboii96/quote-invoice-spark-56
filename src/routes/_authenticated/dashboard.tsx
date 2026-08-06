@@ -96,8 +96,7 @@ function Dashboard() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button asChild variant="outline"><Link to="/quotes/new">New quote</Link></Button>
-          <Button asChild><Link to="/invoices/new">New invoice</Link></Button>
+          <Button asChild><Link to="/jobs/new"><Briefcase className="h-4 w-4 mr-2" /> New Job</Link></Button>
         </div>
       </div>
 
