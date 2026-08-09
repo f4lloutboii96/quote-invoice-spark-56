@@ -131,7 +131,7 @@ export async function generateJobDocument(
     job_id: saved.id!,
     status: "draft",
     issue_date: today,
-    line_items: saved.line_items as unknown as never,
+    line_items: docLines as unknown as never,
     notes: saved.notes,
     terms,
     subtotal: totals.subtotal,
@@ -139,6 +139,7 @@ export async function generateJobDocument(
     vat_total: totals.vat_total,
     total: totals.total,
   };
+  let result = saved;
   if (kind === "quote") {
     const { error } = await supabase
       .from("quotes")
@@ -149,6 +150,17 @@ export async function generateJobDocument(
       .from("invoices")
       .insert({ ...commonPayload, due_date: endDate } as never);
     if (error) throw error;
+
+    // Lock the invoiced work lines and recompute the job status.
+    const billed = new Set(docLines.map((l) => l.id));
+    const lockedItems = saved.line_items.map((l) => (billed.has(l.id) ? { ...l, invoiced: true } : l));
+    const status = computeJobStatus(lockedItems);
+    const { error: jobErr } = await supabase
+      .from("jobs")
+      .update({ line_items: lockedItems as unknown as never, status } as never)
+      .eq("id", saved.id!);
+    if (jobErr) throw jobErr;
+    result = { ...saved, line_items: lockedItems, status };
   }
 
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
@@ -161,7 +173,7 @@ export async function generateJobDocument(
       issue_date: today,
       end_date: endDate,
       end_label: kind === "quote" ? "Valid Until" : "Due",
-      line_items: saved.line_items,
+      line_items: docLines,
       subtotal: totals.subtotal,
       discount_total: totals.discount_total,
       vat_total: totals.vat_total,
@@ -173,8 +185,9 @@ export async function generateJobDocument(
     customer as never,
   );
 
-  return { job: saved, documentNumber: docNumber };
+  return { job: result, documentNumber: docNumber };
 }
+
 
 export interface JobDocument {
   id: string;
