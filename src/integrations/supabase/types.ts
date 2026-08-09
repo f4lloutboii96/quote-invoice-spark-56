@@ -351,7 +351,7 @@ export type Database = {
     Enums: {
       customer_account_type: "cash" | "credit"
       invoice_status: "draft" | "sent" | "paid" | "overdue" | "cancelled"
-      job_status: "draft" | "in_progress" | "completed" | "cancelled"
+      job_status: "open" | "invoiced"
       quote_status: "draft" | "sent" | "accepted" | "declined" | "expired"
     }
     CompositeTypes: {
@@ -482,7 +482,7 @@ export const Constants = {
     Enums: {
       customer_account_type: ["cash", "credit"],
       invoice_status: ["draft", "sent", "paid", "overdue", "cancelled"],
-      job_status: ["draft", "in_progress", "completed", "cancelled"],
+      job_status: ["open", "invoiced"],
       quote_status: ["draft", "sent", "accepted", "declined", "expired"],
     },
   },
