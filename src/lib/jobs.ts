@@ -4,7 +4,7 @@ import { documentTotals } from "./calc";
 import { generateDocumentPdf } from "./pdf";
 import { fetchOutstandingForCustomer, CREDIT_EXCEEDED_MESSAGE } from "./credit";
 
-export type JobStatus = "draft" | "in_progress" | "completed" | "cancelled";
+export type JobStatus = "open" | "invoiced";
 
 export interface JobRow {
   id?: string;
@@ -20,11 +20,20 @@ export interface JobRow {
 }
 
 export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
-  draft: "Draft",
-  in_progress: "In Progress",
-  completed: "Completed",
-  cancelled: "Cancelled",
+  open: "Open",
+  invoiced: "Invoiced",
 };
+
+/** Single source of truth: a job is Invoiced only when every work line is invoiced. */
+export function computeJobStatus(items: LineItem[]): JobStatus {
+  if (!items || items.length === 0) return "open";
+  return items.every((l) => l.invoiced) ? "invoiced" : "open";
+}
+
+export function uninvoicedLines(items: LineItem[]): LineItem[] {
+  return (items ?? []).filter((l) => !l.invoiced);
+}
+
 
 export async function allocateJobNumber(userId: string): Promise<string> {
   const { data: prof } = await supabase
