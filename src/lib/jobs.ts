@@ -62,6 +62,7 @@ export async function saveJob(job: JobRow): Promise<JobRow> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not signed in");
   const number = job.number || (await allocateJobNumber(u.user.id));
+  const status = computeJobStatus(job.line_items);
   const payload = {
     user_id: u.user.id,
     number,
@@ -70,18 +71,18 @@ export async function saveJob(job: JobRow): Promise<JobRow> {
     description: job.description,
     site_address: job.site_address,
     scheduled_date: job.scheduled_date,
-    status: job.status,
+    status,
     notes: job.notes,
     line_items: job.line_items as unknown as never,
   };
   if (job.id) {
     const { error } = await supabase.from("jobs").update(payload as never).eq("id", job.id);
     if (error) throw error;
-    return { ...job, number };
+    return { ...job, number, status };
   }
   const { data, error } = await supabase.from("jobs").insert(payload as never).select("id").single();
   if (error) throw error;
-  return { ...job, id: (data as { id: string }).id, number };
+  return { ...job, id: (data as { id: string }).id, number, status };
 }
 
 export async function generateJobDocument(
@@ -91,7 +92,12 @@ export async function generateJobDocument(
   const saved = await saveJob(job);
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not signed in");
-  const totals = documentTotals(saved.line_items);
+  const docLines = uninvoicedLines(saved.line_items);
+  if (docLines.length === 0) {
+    throw new Error("All work lines have already been invoiced. Add a new work line first.");
+  }
+  const totals = documentTotals(docLines);
+
 
   let customer: Record<string, unknown> | null = null;
   if (saved.customer_id) {
