@@ -18,12 +18,15 @@ function Dashboard() {
     queryKey: ["dashboard-stats"],
     queryFn: async () => {
       const [jobs, invoices] = await Promise.all([
-        supabase.from("jobs").select("id"),
+        supabase.from("jobs").select("id,line_items"),
         supabase.from("invoices").select("id,status,total,due_date,paid_date,created_at,updated_at,issue_date,job_id"),
       ]);
       const js = jobs.data ?? [];
       const ivs = invoices.data ?? [];
-      const invoicedJobIds = new Set(ivs.map((i) => i.job_id).filter(Boolean) as string[]);
+      const isFullyInvoiced = (job: { line_items?: unknown }) => {
+        const lines = (job.line_items as { invoiced?: boolean }[] | null) ?? [];
+        return lines.length > 0 && lines.every((l) => !!l.invoiced);
+      };
       const today = new Date().toISOString().slice(0, 10);
       const outstanding = ivs.filter((i) => i.status === "sent" || i.status === "overdue").reduce((s, i) => s + Number(i.total ?? 0), 0);
       const paidTotal = ivs.filter((i) => i.status === "paid").reduce((s, i) => s + Number(i.total ?? 0), 0);
@@ -43,8 +46,8 @@ function Dashboard() {
       }
 
       return {
-        invoicedJobs: js.filter((j) => invoicedJobIds.has(j.id)).length,
-        openJobs: js.filter((j) => !invoicedJobIds.has(j.id)).length,
+        invoicedJobs: js.filter(isFullyInvoiced).length,
+        openJobs: js.filter((j) => !isFullyInvoiced(j)).length,
         invoicesPaid: ivs.filter((i) => i.status === "paid").length,
         outstanding,
         paidTotal,
