@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CustomerPicker } from "@/components/customer-picker";
 import { LineItemsEditor } from "@/components/line-items-editor";
 import { documentTotals } from "@/lib/calc";
@@ -21,6 +20,7 @@ import {
   regenerateDocumentPdf,
   saveJob,
   JOB_STATUS_LABEL,
+  computeJobStatus,
   type JobRow,
   type JobStatus,
 } from "@/lib/jobs";
@@ -52,6 +52,7 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
   }, [initial]);
 
   const totals = useMemo(() => documentTotals(job.line_items), [job.line_items]);
+  const derivedStatus = useMemo(() => computeJobStatus(job.line_items), [job.line_items]);
 
   const docsQuery = useQuery({
     queryKey: ["job-docs", job.id],
@@ -127,7 +128,7 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
 
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard label="Job Number" value={job.number ?? "—"} />
-        <StatCard label="Status" value={JOB_STATUS_LABEL[job.status]} />
+        <StatCard label="Status" value={JOB_STATUS_LABEL[derivedStatus]} />
         <StatCard label="Scheduled" value={job.scheduled_date ? formatDate(job.scheduled_date) : "—"} />
         <StatCard label="Total" value={formatMoney(totals.total, currency)} dark />
       </div>
@@ -246,7 +247,7 @@ export async function loadJob(id: string): Promise<JobRow | null> {
     description: (r.description as string) ?? null,
     site_address: (r.site_address as string) ?? null,
     scheduled_date: (r.scheduled_date as string) ?? null,
-    status: (r.status as JobStatus) ?? "draft",
+    status: (r.status as JobStatus) ?? "open",
     notes: (r.notes as string) ?? null,
     line_items: (r.line_items as never) ?? [],
   };
