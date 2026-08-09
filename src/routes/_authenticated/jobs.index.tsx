@@ -6,7 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDate } from "@/lib/format";
-import { JOB_STATUS_LABEL, type JobStatus } from "@/lib/jobs";
+import { JOB_STATUS_LABEL, computeJobStatus, type JobStatus } from "@/lib/jobs";
+import type { LineItem } from "@/lib/calc";
 
 export const Route = createFileRoute("/_authenticated/jobs/")({ component: JobsList });
 
@@ -15,6 +16,7 @@ interface JobListRow {
   number: string | null;
   title: string;
   status: JobStatus;
+  line_items: LineItem[] | null;
   scheduled_date: string | null;
   updated_at: string;
   customer: { name: string | null; company: string | null } | null;
@@ -27,7 +29,7 @@ function JobsList() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("jobs")
-        .select("id,number,title,status,scheduled_date,updated_at,customer:customers(name,company)")
+        .select("id,number,title,status,line_items,scheduled_date,updated_at,customer:customers(name,company)")
         .order("updated_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as JobListRow[];
@@ -81,7 +83,7 @@ function JobsList() {
               </div>
             </div>
             <div className="text-xs uppercase tracking-wider text-muted-foreground shrink-0">
-              {JOB_STATUS_LABEL[j.status]}
+              {JOB_STATUS_LABEL[computeJobStatus(j.line_items ?? [])]}
             </div>
           </Link>
         ))}
