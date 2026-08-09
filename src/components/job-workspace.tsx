@@ -151,15 +151,12 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="min-w-0 space-y-2">
                   <Label>Status</Label>
-                  <Select value={job.status} onValueChange={(v) => setJob({ ...job, status: v as JobStatus })}>
-                    <SelectTrigger className="w-full h-10"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {(Object.keys(JOB_STATUS_LABEL) as JobStatus[]).map((s) => (
-                        <SelectItem key={s} value={s}>{JOB_STATUS_LABEL[s]}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="h-10 w-full rounded-md border bg-muted flex items-center px-3">
+                    <span className="text-sm font-semibold">{JOB_STATUS_LABEL[derivedStatus]}</span>
+                    <span className="ml-auto text-[10px] uppercase tracking-wider text-muted-foreground">Automatic</span>
+                  </div>
                 </div>
+
                 <div className="min-w-0 space-y-2">
                   <Label>Scheduled date</Label>
                   <Input type="date" className="w-full h-10" value={job.scheduled_date ?? ""} onChange={(e) => setJob({ ...job, scheduled_date: e.target.value || null })} />
