@@ -33,7 +33,7 @@ function emptyJob(): JobRow {
     description: "",
     site_address: "",
     scheduled_date: null,
-    status: "draft",
+    status: "open",
     notes: "",
     line_items: [],
   };
