@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Trash2, Plus, Check } from "lucide-react";
+import { Trash2, Plus, Check, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,6 +34,10 @@ export function LineItemsEditor({ items, onChange, currency }: Props) {
   }
 
   function editRow(l: LineItem) {
+    if (l.invoiced) {
+      toast.info("This work line has been invoiced and is locked.");
+      return;
+    }
     setDraft({ ...l });
   }
 
@@ -60,6 +64,10 @@ export function LineItemsEditor({ items, onChange, currency }: Props) {
 
   function deleteDraft() {
     if (!draft) return;
+    if (draft.invoiced) {
+      toast.error("Invoiced work lines cannot be deleted.");
+      return;
+    }
     if (!draft._isNew) {
       onChange(items.filter((l) => l.id !== draft.id));
     }
@@ -208,16 +216,30 @@ export function LineItemsEditor({ items, onChange, currency }: Props) {
                 items.map((l, idx) => {
                   const t = lineTotals(l);
                   const isEditing = editingId === l.id;
+                  const locked = !!l.invoiced;
                   return (
                     <tr
                       key={l.id}
                       onClick={() => editRow(l)}
-                      className={`border-t cursor-pointer transition-colors ${
-                        isEditing ? "bg-foreground/5 ring-1 ring-foreground/20" : "hover:bg-muted/40"
+                      title={locked ? "Invoiced — locked" : undefined}
+                      className={`border-t transition-colors ${
+                        locked
+                          ? "bg-muted/30 text-muted-foreground cursor-not-allowed"
+                          : isEditing
+                            ? "bg-foreground/5 ring-1 ring-foreground/20 cursor-pointer"
+                            : "hover:bg-muted/40 cursor-pointer"
                       }`}
                     >
                       <td className="px-3 py-2 font-bold">{idx + 1}</td>
-                      <td className="px-3 py-2 truncate max-w-0">{l.description || <span className="text-muted-foreground italic">(no description)</span>}</td>
+                      <td className="px-3 py-2 truncate max-w-0">
+                        <span className="inline-flex items-center gap-2 max-w-full">
+                          {locked && <Lock className="h-3 w-3 shrink-0" />}
+                          <span className="truncate">{l.description || <span className="text-muted-foreground italic">(no description)</span>}</span>
+                          {locked && (
+                            <span className="shrink-0 text-[10px] uppercase tracking-wider border rounded px-1 py-0.5">Invoiced</span>
+                          )}
+                        </span>
+                      </td>
                       <td className="px-3 py-2 text-right tabular-nums">{l.quantity}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{formatMoney(l.unit_price, currency)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{l.discount}%</td>

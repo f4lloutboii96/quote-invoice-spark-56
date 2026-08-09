@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CustomerPicker } from "@/components/customer-picker";
 import { LineItemsEditor } from "@/components/line-items-editor";
 import { documentTotals } from "@/lib/calc";
@@ -21,6 +20,7 @@ import {
   regenerateDocumentPdf,
   saveJob,
   JOB_STATUS_LABEL,
+  computeJobStatus,
   type JobRow,
   type JobStatus,
 } from "@/lib/jobs";
@@ -33,7 +33,7 @@ function emptyJob(): JobRow {
     description: "",
     site_address: "",
     scheduled_date: null,
-    status: "draft",
+    status: "open",
     notes: "",
     line_items: [],
   };
@@ -52,6 +52,7 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
   }, [initial]);
 
   const totals = useMemo(() => documentTotals(job.line_items), [job.line_items]);
+  const derivedStatus = useMemo(() => computeJobStatus(job.line_items), [job.line_items]);
 
   const docsQuery = useQuery({
     queryKey: ["job-docs", job.id],
@@ -127,7 +128,7 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
 
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard label="Job Number" value={job.number ?? "—"} />
-        <StatCard label="Status" value={JOB_STATUS_LABEL[job.status]} />
+        <StatCard label="Status" value={JOB_STATUS_LABEL[derivedStatus]} />
         <StatCard label="Scheduled" value={job.scheduled_date ? formatDate(job.scheduled_date) : "—"} />
         <StatCard label="Total" value={formatMoney(totals.total, currency)} dark />
       </div>
@@ -151,15 +152,12 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="min-w-0 space-y-2">
                   <Label>Status</Label>
-                  <Select value={job.status} onValueChange={(v) => setJob({ ...job, status: v as JobStatus })}>
-                    <SelectTrigger className="w-full h-10"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {(Object.keys(JOB_STATUS_LABEL) as JobStatus[]).map((s) => (
-                        <SelectItem key={s} value={s}>{JOB_STATUS_LABEL[s]}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="h-10 w-full rounded-md border bg-muted flex items-center px-3">
+                    <span className="text-sm font-semibold">{JOB_STATUS_LABEL[derivedStatus]}</span>
+                    <span className="ml-auto text-[10px] uppercase tracking-wider text-muted-foreground">Automatic</span>
+                  </div>
                 </div>
+
                 <div className="min-w-0 space-y-2">
                   <Label>Scheduled date</Label>
                   <Input type="date" className="w-full h-10" value={job.scheduled_date ?? ""} onChange={(e) => setJob({ ...job, scheduled_date: e.target.value || null })} />
@@ -249,7 +247,7 @@ export async function loadJob(id: string): Promise<JobRow | null> {
     description: (r.description as string) ?? null,
     site_address: (r.site_address as string) ?? null,
     scheduled_date: (r.scheduled_date as string) ?? null,
-    status: (r.status as JobStatus) ?? "draft",
+    status: (r.status as JobStatus) ?? "open",
     notes: (r.notes as string) ?? null,
     line_items: (r.line_items as never) ?? [],
   };

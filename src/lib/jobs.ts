@@ -4,7 +4,7 @@ import { documentTotals } from "./calc";
 import { generateDocumentPdf } from "./pdf";
 import { fetchOutstandingForCustomer, CREDIT_EXCEEDED_MESSAGE } from "./credit";
 
-export type JobStatus = "draft" | "in_progress" | "completed" | "cancelled";
+export type JobStatus = "open" | "invoiced";
 
 export interface JobRow {
   id?: string;
@@ -20,11 +20,20 @@ export interface JobRow {
 }
 
 export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
-  draft: "Draft",
-  in_progress: "In Progress",
-  completed: "Completed",
-  cancelled: "Cancelled",
+  open: "Open",
+  invoiced: "Invoiced",
 };
+
+/** Single source of truth: a job is Invoiced only when every work line is invoiced. */
+export function computeJobStatus(items: LineItem[]): JobStatus {
+  if (!items || items.length === 0) return "open";
+  return items.every((l) => l.invoiced) ? "invoiced" : "open";
+}
+
+export function uninvoicedLines(items: LineItem[]): LineItem[] {
+  return (items ?? []).filter((l) => !l.invoiced);
+}
+
 
 export async function allocateJobNumber(userId: string): Promise<string> {
   const { data: prof } = await supabase
@@ -53,6 +62,7 @@ export async function saveJob(job: JobRow): Promise<JobRow> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not signed in");
   const number = job.number || (await allocateJobNumber(u.user.id));
+  const status = computeJobStatus(job.line_items);
   const payload = {
     user_id: u.user.id,
     number,
@@ -61,18 +71,18 @@ export async function saveJob(job: JobRow): Promise<JobRow> {
     description: job.description,
     site_address: job.site_address,
     scheduled_date: job.scheduled_date,
-    status: job.status,
+    status,
     notes: job.notes,
     line_items: job.line_items as unknown as never,
   };
   if (job.id) {
     const { error } = await supabase.from("jobs").update(payload as never).eq("id", job.id);
     if (error) throw error;
-    return { ...job, number };
+    return { ...job, number, status };
   }
   const { data, error } = await supabase.from("jobs").insert(payload as never).select("id").single();
   if (error) throw error;
-  return { ...job, id: (data as { id: string }).id, number };
+  return { ...job, id: (data as { id: string }).id, number, status };
 }
 
 export async function generateJobDocument(
@@ -82,7 +92,12 @@ export async function generateJobDocument(
   const saved = await saveJob(job);
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not signed in");
-  const totals = documentTotals(saved.line_items);
+  const docLines = uninvoicedLines(saved.line_items);
+  if (docLines.length === 0) {
+    throw new Error("All work lines have already been invoiced. Add a new work line first.");
+  }
+  const totals = documentTotals(docLines);
+
 
   let customer: Record<string, unknown> | null = null;
   if (saved.customer_id) {
@@ -116,7 +131,7 @@ export async function generateJobDocument(
     job_id: saved.id!,
     status: "draft",
     issue_date: today,
-    line_items: saved.line_items as unknown as never,
+    line_items: docLines as unknown as never,
     notes: saved.notes,
     terms,
     subtotal: totals.subtotal,
@@ -124,6 +139,7 @@ export async function generateJobDocument(
     vat_total: totals.vat_total,
     total: totals.total,
   };
+  let result = saved;
   if (kind === "quote") {
     const { error } = await supabase
       .from("quotes")
@@ -134,6 +150,17 @@ export async function generateJobDocument(
       .from("invoices")
       .insert({ ...commonPayload, due_date: endDate } as never);
     if (error) throw error;
+
+    // Lock the invoiced work lines and recompute the job status.
+    const billed = new Set(docLines.map((l) => l.id));
+    const lockedItems = saved.line_items.map((l) => (billed.has(l.id) ? { ...l, invoiced: true } : l));
+    const status = computeJobStatus(lockedItems);
+    const { error: jobErr } = await supabase
+      .from("jobs")
+      .update({ line_items: lockedItems as unknown as never, status } as never)
+      .eq("id", saved.id!);
+    if (jobErr) throw jobErr;
+    result = { ...saved, line_items: lockedItems, status };
   }
 
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
@@ -146,7 +173,7 @@ export async function generateJobDocument(
       issue_date: today,
       end_date: endDate,
       end_label: kind === "quote" ? "Valid Until" : "Due",
-      line_items: saved.line_items,
+      line_items: docLines,
       subtotal: totals.subtotal,
       discount_total: totals.discount_total,
       vat_total: totals.vat_total,
@@ -158,8 +185,9 @@ export async function generateJobDocument(
     customer as never,
   );
 
-  return { job: saved, documentNumber: docNumber };
+  return { job: result, documentNumber: docNumber };
 }
+
 
 export interface JobDocument {
   id: string;

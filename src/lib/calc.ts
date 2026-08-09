@@ -5,10 +5,11 @@ export interface LineItem {
   unit_price: number;
   discount: number; // percent
   vat_rate: number; // percent
+  invoiced?: boolean; // locked once included on an invoice
 }
 
 export function emptyLine(): LineItem {
-  return { id: crypto.randomUUID(), description: "", quantity: 1, unit_price: 0, discount: 0, vat_rate: 20 };
+  return { id: crypto.randomUUID(), description: "", quantity: 1, unit_price: 0, discount: 0, vat_rate: 20, invoiced: false };
 }
 
 export function lineTotals(l: LineItem) {
