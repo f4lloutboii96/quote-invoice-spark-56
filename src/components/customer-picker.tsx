@@ -77,7 +77,7 @@ export function CustomerPicker({
           className="w-full h-10 min-w-0 whitespace-nowrap"
         >
           <Search className="h-4 w-4 mr-2 shrink-0" />
-          <span className="truncate">Search Customer</span>
+          <span className="truncate">Search</span>
         </Button>
         <Button
           type="button"
@@ -86,7 +86,7 @@ export function CustomerPicker({
           className="w-full h-10 min-w-0 whitespace-nowrap"
         >
           <Plus className="h-4 w-4 mr-2 shrink-0" />
-          <span className="truncate">New Customer</span>
+          <span className="truncate">New</span>
         </Button>
       </div>
 
