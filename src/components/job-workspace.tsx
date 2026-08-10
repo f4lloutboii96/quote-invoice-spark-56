@@ -53,6 +53,9 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
 
   const totals = useMemo(() => documentTotals(job.line_items), [job.line_items]);
   const derivedStatus = useMemo(() => computeJobStatus(job.line_items), [job.line_items]);
+  const pendingLines = useMemo(() => uninvoicedLines(job.line_items), [job.line_items]);
+  const nothingToInvoice = pendingLines.length === 0;
+
 
   const docsQuery = useQuery({
     queryKey: ["job-docs", job.id],
