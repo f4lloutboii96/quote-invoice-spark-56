@@ -92,12 +92,9 @@ export async function generateJobDocument(
   const saved = await saveJob(job);
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not signed in");
-  const docLines = uninvoicedLines(saved.line_items);
-  if (docLines.length === 0) {
+  if (uninvoicedLines(saved.line_items).length === 0) {
     throw new Error("All work lines have already been invoiced. Add a new work line first.");
   }
-  const totals = documentTotals(docLines);
-
 
   let customer: Record<string, unknown> | null = null;
   if (saved.customer_id) {
@@ -105,15 +102,6 @@ export async function generateJobDocument(
     customer = data as Record<string, unknown> | null;
   }
 
-  if (kind === "invoice" && customer && (customer.account_type as string) === "credit") {
-    const outstanding = await fetchOutstandingForCustomer(saved.customer_id!);
-    const limit = Number((customer.credit_limit as number) || 0);
-    if (outstanding + Number(totals.total || 0) > limit) {
-      throw new Error(CREDIT_EXCEEDED_MESSAGE);
-    }
-  }
-
-  const docNumber = await nextDocNumber(u.user.id, kind);
   const today = new Date().toISOString().slice(0, 10);
   const endDate =
     kind === "quote"
@@ -124,43 +112,68 @@ export async function generateJobDocument(
       ? "Pro-forma valid for 30 days. This is not a VAT invoice."
       : "Payment due within 14 days of invoice date.";
 
-  const commonPayload = {
-    user_id: u.user.id,
-    number: docNumber,
-    customer_id: saved.customer_id,
-    job_id: saved.id!,
-    status: "draft",
-    issue_date: today,
-    line_items: docLines as unknown as never,
-    notes: saved.notes,
-    terms,
-    subtotal: totals.subtotal,
-    discount_total: totals.discount_total,
-    vat_total: totals.vat_total,
-    total: totals.total,
-  };
   let result = saved;
+  let docNumber: string;
+  let docLines = uninvoicedLines(saved.line_items);
+  let totals = documentTotals(docLines);
+
   if (kind === "quote") {
-    const { error } = await supabase
-      .from("quotes")
-      .insert({ ...commonPayload, expiry_date: endDate } as never);
+    docNumber = await nextDocNumber(u.user.id, "quote");
+    const { error } = await supabase.from("quotes").insert({
+      user_id: u.user.id,
+      number: docNumber,
+      customer_id: saved.customer_id,
+      job_id: saved.id!,
+      status: "draft",
+      issue_date: today,
+      expiry_date: endDate,
+      line_items: docLines as unknown as never,
+      notes: saved.notes,
+      terms,
+      subtotal: totals.subtotal,
+      discount_total: totals.discount_total,
+      vat_total: totals.vat_total,
+      total: totals.total,
+    } as never);
     if (error) throw error;
   } else {
-    const { error } = await supabase
-      .from("invoices")
-      .insert({ ...commonPayload, due_date: endDate } as never);
-    if (error) throw error;
+    if (customer && (customer.account_type as string) === "credit") {
+      const outstanding = await fetchOutstandingForCustomer(saved.customer_id!);
+      const limit = Number((customer.credit_limit as number) || 0);
+      if (outstanding + Number(totals.total || 0) > limit) {
+        throw new Error(CREDIT_EXCEEDED_MESSAGE);
+      }
+    }
 
-    // Lock the invoiced work lines and recompute the job status.
-    const billed = new Set(docLines.map((l) => l.id));
-    const lockedItems = saved.line_items.map((l) => (billed.has(l.id) ? { ...l, invoiced: true } : l));
-    const status = computeJobStatus(lockedItems);
-    const { error: jobErr } = await supabase
-      .from("jobs")
-      .update({ line_items: lockedItems as unknown as never, status } as never)
-      .eq("id", saved.id!);
-    if (jobErr) throw jobErr;
-    result = { ...saved, line_items: lockedItems, status };
+    // Atomic: the database picks the uninvoiced lines, creates the invoice,
+    // locks those lines and updates the job status in one transaction.
+    const { data, error } = await supabase.rpc("generate_job_invoice", {
+      p_job_id: saved.id!,
+      p_issue_date: today,
+      p_due_date: endDate,
+      p_terms: terms,
+      p_notes: saved.notes,
+    });
+    if (error) throw new Error(error.message);
+    const res = data as unknown as {
+      number: string;
+      line_items: LineItem[];
+      subtotal: number;
+      discount_total: number;
+      vat_total: number;
+      total: number;
+      job_line_items: LineItem[];
+      job_status: JobStatus;
+    };
+    docNumber = res.number;
+    docLines = res.line_items ?? [];
+    totals = {
+      subtotal: Number(res.subtotal ?? 0),
+      discount_total: Number(res.discount_total ?? 0),
+      vat_total: Number(res.vat_total ?? 0),
+      total: Number(res.total ?? 0),
+    };
+    result = { ...saved, line_items: res.job_line_items ?? saved.line_items, status: res.job_status ?? "invoiced" };
   }
 
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
@@ -187,6 +200,7 @@ export async function generateJobDocument(
 
   return { job: result, documentNumber: docNumber };
 }
+
 
 
 export interface JobDocument {
