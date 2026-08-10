@@ -152,7 +152,6 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
       <Tabs defaultValue="details" className="w-full">
         <TabsList>
           <TabsTrigger value="details">Details</TabsTrigger>
-          <TabsTrigger value="items">Work Lines</TabsTrigger>
           <TabsTrigger value="documents" disabled={!job.id}>
             Documents{docsQuery.data ? ` (${docsQuery.data.length})` : ""}
           </TabsTrigger>
@@ -183,13 +182,13 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
             <Label>Internal notes</Label>
             <Textarea rows={3} value={job.notes ?? ""} onChange={(e) => setJob({ ...job, notes: e.target.value })} placeholder="Only visible to you" />
           </div>
-        </TabsContent>
 
-        <TabsContent value="items">
-          <div className="p-4 rounded-2xl border bg-card">
+          <div className="p-4 rounded-2xl border bg-card space-y-3">
+            <div className="text-xs uppercase tracking-widest text-muted-foreground">Work Lines</div>
             <LineItemsEditor items={job.line_items} onChange={(items) => setJob({ ...job, line_items: items })} currency={currency} />
           </div>
         </TabsContent>
+
 
         <TabsContent value="documents">
           <div className="rounded-2xl border bg-card overflow-hidden">
