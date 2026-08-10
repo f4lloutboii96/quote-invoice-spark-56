@@ -346,7 +346,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      generate_job_invoice: {
+        Args: {
+          p_due_date: string
+          p_issue_date: string
+          p_job_id: string
+          p_notes: string
+          p_terms: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       customer_account_type: "cash" | "credit"
