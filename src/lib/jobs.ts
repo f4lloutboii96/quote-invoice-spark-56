@@ -152,7 +152,7 @@ export async function generateJobDocument(
       p_issue_date: today,
       p_due_date: endDate,
       p_terms: terms,
-      p_notes: saved.notes,
+      p_notes: saved.notes ?? "",
     });
     if (error) throw new Error(error.message);
     const res = data as unknown as {
