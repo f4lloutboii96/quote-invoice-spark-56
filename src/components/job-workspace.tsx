@@ -21,6 +21,8 @@ import {
   saveJob,
   JOB_STATUS_LABEL,
   computeJobStatus,
+  uninvoicedLines,
+
   type JobRow,
   type JobStatus,
 } from "@/lib/jobs";
@@ -114,14 +116,25 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => handleGenerate("quote")} disabled={busy !== null}>
+          <Button
+            variant="outline"
+            onClick={() => handleGenerate("quote")}
+            disabled={busy !== null || nothingToInvoice}
+            title={nothingToInvoice ? "All work lines have already been invoiced" : undefined}
+          >
             {busy === "proforma" ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileText className="h-4 w-4 mr-2" />}
             Generate Pro-forma
           </Button>
-          <Button variant="outline" onClick={() => handleGenerate("invoice")} disabled={busy !== null}>
+          <Button
+            variant="outline"
+            onClick={() => handleGenerate("invoice")}
+            disabled={busy !== null || nothingToInvoice}
+            title={nothingToInvoice ? "All work lines have already been invoiced" : undefined}
+          >
             {busy === "invoice" ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Receipt className="h-4 w-4 mr-2" />}
             Generate Invoice
           </Button>
+
           <Button onClick={handleSave} disabled={busy !== null}>
             {busy === "save" ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
             Save
