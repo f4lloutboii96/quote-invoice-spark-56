@@ -26,12 +26,14 @@ export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
 
 /** Single source of truth: a job is Invoiced only when every work line is invoiced. */
 export function computeJobStatus(items: LineItem[]): JobStatus {
-  if (!items || items.length === 0) return "open";
-  return items.every((l) => l.invoiced) ? "invoiced" : "open";
+  const active = (items ?? []).filter((l) => !l.deleted);
+  if (active.length === 0) return "open";
+  return active.every((l) => l.invoiced) ? "invoiced" : "open";
 }
 
+/** Lines eligible for the next document: active, not yet invoiced and ticked. */
 export function uninvoicedLines(items: LineItem[]): LineItem[] {
-  return (items ?? []).filter((l) => !l.invoiced);
+  return (items ?? []).filter((l) => !l.invoiced && !l.deleted && l.selected !== false);
 }
 
 
@@ -93,7 +95,7 @@ export async function generateJobDocument(
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not signed in");
   if (uninvoicedLines(saved.line_items).length === 0) {
-    throw new Error("All work lines have already been invoiced. Add a new work line first.");
+    throw new Error("No work lines are selected for the next document. Tick at least one open work line.");
   }
 
   let customer: Record<string, unknown> | null = null;

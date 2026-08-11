@@ -6,10 +6,12 @@ export interface LineItem {
   discount: number; // percent
   vat_rate: number; // percent
   invoiced?: boolean; // locked once included on an invoice
+  deleted?: boolean; // soft-deleted, retained for history
+  selected?: boolean; // include on the next generated document
 }
 
 export function emptyLine(): LineItem {
-  return { id: crypto.randomUUID(), description: "", quantity: 1, unit_price: 0, discount: 0, vat_rate: 20, invoiced: false };
+  return { id: crypto.randomUUID(), description: "", quantity: 1, unit_price: 0, discount: 0, vat_rate: 20, invoiced: false, deleted: false, selected: true };
 }
 
 export function lineTotals(l: LineItem) {
