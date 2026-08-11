@@ -125,7 +125,7 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
             variant="outline"
             onClick={() => handleGenerate("quote")}
             disabled={busy !== null || nothingToInvoice}
-            title={nothingToInvoice ? "All work lines have already been invoiced" : undefined}
+            title={nothingToInvoice ? "No open work lines are ticked for the next document" : undefined}
           >
             {busy === "proforma" ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileText className="h-4 w-4 mr-2" />}
             Generate Pro-forma
@@ -134,7 +134,7 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
             variant="outline"
             onClick={() => handleGenerate("invoice")}
             disabled={busy !== null || nothingToInvoice}
-            title={nothingToInvoice ? "All work lines have already been invoiced" : undefined}
+            title={nothingToInvoice ? "No open work lines are ticked for the next document" : undefined}
           >
             {busy === "invoice" ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Receipt className="h-4 w-4 mr-2" />}
             Generate Invoice
