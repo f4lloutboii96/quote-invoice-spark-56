@@ -1,0 +1,2 @@
+REVOKE EXECUTE ON FUNCTION public.generate_job_invoice(uuid, date, date, text, text) FROM anon, public;
+GRANT EXECUTE ON FUNCTION public.generate_job_invoice(uuid, date, date, text, text) TO authenticated;
