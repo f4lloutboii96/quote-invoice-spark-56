@@ -31,7 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r bg-sidebar">
+      <aside className="hidden md:flex fixed inset-y-0 left-0 z-40 w-60 flex-col border-r bg-sidebar">
         <div className="h-16 flex items-center px-5 border-b">
           <Link to="/dashboard" className="flex items-center gap-2 font-bold tracking-tight text-lg">
             <div className="h-7 w-7 rounded-md bg-foreground text-background grid place-items-center text-xs font-black">TL</div>
@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Top bar (all) */}
-      <header className="md:pl-60 sticky top-0 z-30 bg-background/80 backdrop-blur border-b h-16 flex items-center px-4 md:px-6 gap-3">
+      <header className="md:ml-60 sticky top-0 z-30 bg-background/80 backdrop-blur border-b h-16 flex items-center px-4 md:px-6 gap-3">
         <button className="md:hidden p-2 -ml-2" onClick={() => setMobileNav(true)} aria-label="Menu">
           <Menu className="h-5 w-5" />
         </button>
