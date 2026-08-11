@@ -3,6 +3,7 @@ import { Trash2, Plus, Check, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { emptyLine, type LineItem, lineTotals } from "@/lib/calc";
 import { formatMoney } from "@/lib/format";
 import { toast } from "sonner";
@@ -13,11 +14,33 @@ interface Props {
   items: LineItem[];
   onChange: (items: LineItem[]) => void;
   currency: string;
+  /** ids of work lines already persisted on the job — these are soft-deleted, never removed */
+  savedIds?: string[];
 }
+
+type LineStatus = "open" | "invoiced" | "deleted";
+
+function lineStatus(l: LineItem): LineStatus {
+  if (l.deleted) return "deleted";
+  if (l.invoiced) return "invoiced";
+  return "open";
+}
+
+const DOT: Record<LineStatus, string> = {
+  open: "bg-[color:var(--color-success)]",
+  invoiced: "bg-blue-500",
+  deleted: "bg-destructive",
+};
+
+const DOT_LABEL: Record<LineStatus, string> = {
+  open: "Open",
+  invoiced: "Invoiced",
+  deleted: "Deleted",
+};
 
 type Draft = LineItem & { _isNew?: boolean };
 
-export function LineItemsEditor({ items, onChange, currency }: Props) {
+export function LineItemsEditor({ items, onChange, currency, savedIds = [] }: Props) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const descRef = useRef<HTMLInputElement>(null);
 
@@ -25,8 +48,10 @@ export function LineItemsEditor({ items, onChange, currency }: Props) {
     if (draft) descRef.current?.focus();
   }, [draft?.id]);
 
+  const activeCount = items.filter((l) => !l.deleted).length;
+
   function startNew() {
-    if (items.length >= MAX_LINES) {
+    if (activeCount >= MAX_LINES) {
       toast.error(`Maximum ${MAX_LINES} work lines per job`);
       return;
     }
@@ -34,6 +59,10 @@ export function LineItemsEditor({ items, onChange, currency }: Props) {
   }
 
   function editRow(l: LineItem) {
+    if (l.deleted) {
+      toast.info("This work line has been deleted and is locked.");
+      return;
+    }
     if (l.invoiced) {
       toast.info("This work line has been invoiced and is locked.");
       return;
@@ -69,9 +98,19 @@ export function LineItemsEditor({ items, onChange, currency }: Props) {
       return;
     }
     if (!draft._isNew) {
-      onChange(items.filter((l) => l.id !== draft.id));
+      if (savedIds.includes(draft.id)) {
+        // Soft delete: keep the line and its details for history.
+        onChange(items.map((l) => (l.id === draft.id ? { ...l, deleted: true, selected: false } : l)));
+        toast.info("Work line marked as deleted.");
+      } else {
+        onChange(items.filter((l) => l.id !== draft.id));
+      }
     }
     setDraft(null);
+  }
+
+  function toggleSelected(l: LineItem, checked: boolean) {
+    onChange(items.map((x) => (x.id === l.id ? { ...x, selected: checked } : x)));
   }
 
   function handleKey(e: React.KeyboardEvent) {
@@ -182,11 +221,11 @@ export function LineItemsEditor({ items, onChange, currency }: Props) {
         <Button
           variant="outline"
           onClick={startNew}
-          disabled={items.length >= MAX_LINES}
+          disabled={activeCount >= MAX_LINES}
           className="w-full sm:w-auto"
         >
           <Plus className="h-4 w-4 mr-2" />
-          Add Work Line {items.length >= MAX_LINES ? `(max ${MAX_LINES})` : `(${items.length}/${MAX_LINES})`}
+          Add Work Line {activeCount >= MAX_LINES ? `(max ${MAX_LINES})` : `(${activeCount}/${MAX_LINES})`}
         </Button>
       )}
 
@@ -203,12 +242,14 @@ export function LineItemsEditor({ items, onChange, currency }: Props) {
                 <th className="text-right px-3 py-2 w-20">Discount</th>
                 <th className="text-right px-3 py-2 w-16">VAT</th>
                 <th className="text-right px-3 py-2 w-28">Line Total</th>
+                <th className="text-center px-2 py-2 w-10">Status</th>
+                <th className="text-center px-2 py-2 w-10">Doc</th>
               </tr>
             </thead>
             <tbody>
               {items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center text-muted-foreground py-8">
+                  <td colSpan={9} className="text-center text-muted-foreground py-8">
                     No work lines yet. Click "Add Work Line" to begin.
                   </td>
                 </tr>
@@ -216,15 +257,16 @@ export function LineItemsEditor({ items, onChange, currency }: Props) {
                 items.map((l, idx) => {
                   const t = lineTotals(l);
                   const isEditing = editingId === l.id;
-                  const locked = !!l.invoiced;
+                  const status = lineStatus(l);
+                  const locked = status !== "open";
                   return (
                     <tr
                       key={l.id}
                       onClick={() => editRow(l)}
-                      title={locked ? "Invoiced — locked" : undefined}
+                      title={locked ? `${DOT_LABEL[status]} — locked` : undefined}
                       className={`border-t transition-colors ${
                         locked
-                          ? "bg-muted/30 text-muted-foreground cursor-not-allowed"
+                          ? "bg-muted/40 text-muted-foreground/70 cursor-not-allowed"
                           : isEditing
                             ? "bg-foreground/5 ring-1 ring-foreground/20 cursor-pointer"
                             : "hover:bg-muted/40 cursor-pointer"
@@ -234,10 +276,9 @@ export function LineItemsEditor({ items, onChange, currency }: Props) {
                       <td className="px-3 py-2 truncate max-w-0">
                         <span className="inline-flex items-center gap-2 max-w-full">
                           {locked && <Lock className="h-3 w-3 shrink-0" />}
-                          <span className="truncate">{l.description || <span className="text-muted-foreground italic">(no description)</span>}</span>
-                          {locked && (
-                            <span className="shrink-0 text-[10px] uppercase tracking-wider border rounded px-1 py-0.5">Invoiced</span>
-                          )}
+                          <span className={`truncate ${status === "deleted" ? "line-through" : ""}`}>
+                            {l.description || <span className="text-muted-foreground italic">(no description)</span>}
+                          </span>
                         </span>
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">{l.quantity}</td>
@@ -245,6 +286,26 @@ export function LineItemsEditor({ items, onChange, currency }: Props) {
                       <td className="px-3 py-2 text-right tabular-nums">{l.discount}%</td>
                       <td className="px-3 py-2 text-right tabular-nums">{l.vat_rate}%</td>
                       <td className="px-3 py-2 text-right tabular-nums font-semibold">{formatMoney(t.total, currency)}</td>
+                      <td className="px-2 py-2">
+                        <div className="flex justify-center">
+                          <span
+                            className={`h-2.5 w-2.5 rounded-full ${DOT[status]}`}
+                            title={DOT_LABEL[status]}
+                            aria-label={DOT_LABEL[status]}
+                          />
+                        </div>
+                      </td>
+                      <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-center">
+                          <Checkbox
+                            checked={!locked && l.selected !== false}
+                            disabled={locked}
+                            onCheckedChange={(v) => toggleSelected(l, v === true)}
+                            aria-label="Include on next document"
+                            title={locked ? `${DOT_LABEL[status]} work lines cannot be selected` : "Include on next document"}
+                          />
+                        </div>
+                      </td>
                     </tr>
                   );
                 })
