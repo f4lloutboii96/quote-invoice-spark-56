@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Top bar (all) */}
-      <header className="md:left-60 sticky top-0 z-30 bg-background/80 backdrop-blur border-b h-16 flex items-center px-4 md:px-6 gap-3 md:relative">
+      <header className="md:ml-60 sticky top-0 z-30 bg-background/80 backdrop-blur border-b h-16 flex items-center px-4 md:px-6 gap-3">
         <button className="md:hidden p-2 -ml-2" onClick={() => setMobileNav(true)} aria-label="Menu">
           <Menu className="h-5 w-5" />
         </button>
