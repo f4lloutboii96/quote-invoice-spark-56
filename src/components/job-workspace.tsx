@@ -170,18 +170,18 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl border bg-card space-y-3">
-              <div>
+            <div className="p-4 rounded-2xl border bg-card space-y-4">
+              <div className="space-y-2">
                 <Label>Site address</Label>
                 <Textarea rows={3} value={job.site_address ?? ""} onChange={(e) => setJob({ ...job, site_address: e.target.value })} placeholder="Where the work is happening" />
+              </div>
+              <div className="space-y-2">
+                <Label>Internal notes</Label>
+                <Textarea rows={3} value={job.notes ?? ""} onChange={(e) => setJob({ ...job, notes: e.target.value })} placeholder="Only visible to you" />
               </div>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl border bg-card">
-            <Label>Internal notes</Label>
-            <Textarea rows={3} value={job.notes ?? ""} onChange={(e) => setJob({ ...job, notes: e.target.value })} placeholder="Only visible to you" />
-          </div>
 
           <div className="p-4 rounded-2xl border bg-card space-y-3">
             <div className="text-xs uppercase tracking-widest text-muted-foreground">Work Lines</div>
