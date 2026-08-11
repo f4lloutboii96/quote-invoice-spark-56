@@ -48,9 +48,13 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
   const currency = profile?.currency ?? "GBP";
   const [job, setJob] = useState<JobRow>(initial ?? emptyJob());
   const [busy, setBusy] = useState<null | "save" | "proforma" | "invoice">(null);
+  const [savedIds, setSavedIds] = useState<string[]>(() => (initial?.line_items ?? []).map((l) => l.id));
 
   useEffect(() => {
-    if (initial) setJob(initial);
+    if (initial) {
+      setJob(initial);
+      setSavedIds(initial.line_items.map((l) => l.id));
+    }
   }, [initial]);
 
   const totals = useMemo(() => documentTotals(job.line_items), [job.line_items]);
@@ -69,6 +73,7 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
     setBusy("save");
     try {
       const saved = await saveJob(job);
+      setSavedIds(saved.line_items.map((l) => l.id));
       toast.success(`Job ${saved.number} saved`);
       qc.invalidateQueries({ queryKey: ["jobs"] });
       navigate({ to: "/jobs" });
@@ -185,7 +190,7 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
 
           <div className="p-4 rounded-2xl border bg-card space-y-3">
             <div className="text-xs uppercase tracking-widest text-muted-foreground">Work Lines</div>
-            <LineItemsEditor items={job.line_items} onChange={(items) => setJob({ ...job, line_items: items })} currency={currency} />
+            <LineItemsEditor items={job.line_items} onChange={(items) => setJob({ ...job, line_items: items })} currency={currency} savedIds={savedIds} />
           </div>
         </TabsContent>
 
