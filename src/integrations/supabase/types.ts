@@ -26,6 +26,7 @@ export type Database = {
           id: string
           name: string
           notes: string | null
+          org_id: string | null
           payment_terms: string | null
           phone: string | null
           updated_at: string
@@ -42,6 +43,7 @@ export type Database = {
           id?: string
           name: string
           notes?: string | null
+          org_id?: string | null
           payment_terms?: string | null
           phone?: string | null
           updated_at?: string
@@ -58,12 +60,21 @@ export type Database = {
           id?: string
           name?: string
           notes?: string | null
+          org_id?: string | null
           payment_terms?: string | null
           phone?: string | null
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "customers_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       invoices: {
         Row: {
@@ -77,6 +88,7 @@ export type Database = {
           line_items: Json
           notes: string | null
           number: string
+          org_id: string | null
           paid_date: string | null
           quote_id: string | null
           status: Database["public"]["Enums"]["invoice_status"]
@@ -98,6 +110,7 @@ export type Database = {
           line_items?: Json
           notes?: string | null
           number: string
+          org_id?: string | null
           paid_date?: string | null
           quote_id?: string | null
           status?: Database["public"]["Enums"]["invoice_status"]
@@ -119,6 +132,7 @@ export type Database = {
           line_items?: Json
           notes?: string | null
           number?: string
+          org_id?: string | null
           paid_date?: string | null
           quote_id?: string | null
           status?: Database["public"]["Enums"]["invoice_status"]
@@ -145,6 +159,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "invoices_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "invoices_quote_id_fkey"
             columns: ["quote_id"]
             isOneToOne: false
@@ -162,6 +183,7 @@ export type Database = {
           line_items: Json
           notes: string | null
           number: string | null
+          org_id: string | null
           scheduled_date: string | null
           site_address: string | null
           status: Database["public"]["Enums"]["job_status"]
@@ -177,6 +199,7 @@ export type Database = {
           line_items?: Json
           notes?: string | null
           number?: string | null
+          org_id?: string | null
           scheduled_date?: string | null
           site_address?: string | null
           status?: Database["public"]["Enums"]["job_status"]
@@ -192,6 +215,7 @@ export type Database = {
           line_items?: Json
           notes?: string | null
           number?: string | null
+          org_id?: string | null
           scheduled_date?: string | null
           site_address?: string | null
           status?: Database["public"]["Enums"]["job_status"]
@@ -207,7 +231,206 @@ export type Database = {
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "jobs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      organisation_join_codes: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          org_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          used_count: number
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          created_by: string
+          expires_at?: string
+          id?: string
+          org_id: string
+          role?: Database["public"]["Enums"]["org_role"]
+          used_count?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          org_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          used_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organisation_join_codes_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organisation_members: {
+        Row: {
+          created_at: string
+          id: string
+          joined_at: string
+          org_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          status: Database["public"]["Enums"]["member_status"]
+          updated_at: string
+          user_id: string
+          user_number: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          joined_at?: string
+          org_id: string
+          role?: Database["public"]["Enums"]["org_role"]
+          status?: Database["public"]["Enums"]["member_status"]
+          updated_at?: string
+          user_id: string
+          user_number: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          joined_at?: string
+          org_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          status?: Database["public"]["Enums"]["member_status"]
+          updated_at?: string
+          user_id?: string
+          user_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organisation_members_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organisation_permissions: {
+        Row: {
+          can_edit: boolean
+          can_view: boolean
+          category: Database["public"]["Enums"]["perm_category"]
+          created_at: string
+          id: string
+          org_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          updated_at: string
+        }
+        Insert: {
+          can_edit?: boolean
+          can_view?: boolean
+          category: Database["public"]["Enums"]["perm_category"]
+          created_at?: string
+          id?: string
+          org_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          updated_at?: string
+        }
+        Update: {
+          can_edit?: boolean
+          can_view?: boolean
+          category?: Database["public"]["Enums"]["perm_category"]
+          created_at?: string
+          id?: string
+          org_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organisation_permissions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organisations: {
+        Row: {
+          address: string | null
+          created_at: string
+          currency: string
+          default_join_role: Database["public"]["Enums"]["org_role"]
+          email: string | null
+          id: string
+          invoice_counter: number
+          job_counter: number
+          logo_url: string | null
+          name: string
+          owner_id: string
+          phone: string | null
+          quote_counter: number
+          updated_at: string
+          user_counter: number
+          vat_number: string | null
+          vat_registered: boolean
+          website: string | null
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          currency?: string
+          default_join_role?: Database["public"]["Enums"]["org_role"]
+          email?: string | null
+          id?: string
+          invoice_counter?: number
+          job_counter?: number
+          logo_url?: string | null
+          name?: string
+          owner_id: string
+          phone?: string | null
+          quote_counter?: number
+          updated_at?: string
+          user_counter?: number
+          vat_number?: string | null
+          vat_registered?: boolean
+          website?: string | null
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          currency?: string
+          default_join_role?: Database["public"]["Enums"]["org_role"]
+          email?: string | null
+          id?: string
+          invoice_counter?: number
+          job_counter?: number
+          logo_url?: string | null
+          name?: string
+          owner_id?: string
+          phone?: string | null
+          quote_counter?: number
+          updated_at?: string
+          user_counter?: number
+          vat_number?: string | null
+          vat_registered?: boolean
+          website?: string | null
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -217,9 +440,11 @@ export type Database = {
           created_at: string
           currency: string
           email: string | null
+          first_name: string
           id: string
           invoice_counter: number
           job_counter: number
+          last_name: string
           logo_url: string | null
           phone: string | null
           quote_counter: number
@@ -235,9 +460,11 @@ export type Database = {
           created_at?: string
           currency?: string
           email?: string | null
+          first_name?: string
           id: string
           invoice_counter?: number
           job_counter?: number
+          last_name?: string
           logo_url?: string | null
           phone?: string | null
           quote_counter?: number
@@ -253,9 +480,11 @@ export type Database = {
           created_at?: string
           currency?: string
           email?: string | null
+          first_name?: string
           id?: string
           invoice_counter?: number
           job_counter?: number
+          last_name?: string
           logo_url?: string | null
           phone?: string | null
           quote_counter?: number
@@ -278,6 +507,7 @@ export type Database = {
           line_items: Json
           notes: string | null
           number: string
+          org_id: string | null
           status: Database["public"]["Enums"]["quote_status"]
           subtotal: number
           terms: string | null
@@ -297,6 +527,7 @@ export type Database = {
           line_items?: Json
           notes?: string | null
           number: string
+          org_id?: string | null
           status?: Database["public"]["Enums"]["quote_status"]
           subtotal?: number
           terms?: string | null
@@ -316,6 +547,7 @@ export type Database = {
           line_items?: Json
           notes?: string | null
           number?: string
+          org_id?: string | null
           status?: Database["public"]["Enums"]["quote_status"]
           subtotal?: number
           terms?: string | null
@@ -339,6 +571,13 @@ export type Database = {
             referencedRelation: "jobs"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "quotes_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
@@ -346,6 +585,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      current_org_id: { Args: never; Returns: string }
+      current_org_role: {
+        Args: never
+        Returns: Database["public"]["Enums"]["org_role"]
+      }
       generate_job_invoice: {
         Args: {
           p_due_date: string
@@ -356,11 +600,53 @@ export type Database = {
         }
         Returns: Json
       }
+      generate_join_code: {
+        Args: { p_role?: Database["public"]["Enums"]["org_role"] }
+        Returns: Json
+      }
+      has_org_perm: {
+        Args: {
+          _category: Database["public"]["Enums"]["perm_category"]
+          _need_edit: boolean
+        }
+        Returns: boolean
+      }
+      is_org_owner: { Args: never; Returns: boolean }
+      join_organisation: { Args: { p_code: string }; Returns: Json }
+      next_org_number: { Args: { p_kind: string }; Returns: string }
+      org_members_directory: {
+        Args: never
+        Returns: {
+          email: string
+          first_name: string
+          id: string
+          joined_at: string
+          last_name: string
+          role: Database["public"]["Enums"]["org_role"]
+          status: Database["public"]["Enums"]["member_status"]
+          user_id: string
+          user_number: number
+        }[]
+      }
+      seed_org_permissions: { Args: { _org: string }; Returns: undefined }
     }
     Enums: {
       customer_account_type: "cash" | "credit"
       invoice_status: "draft" | "sent" | "paid" | "overdue" | "cancelled"
       job_status: "open" | "invoiced"
+      member_status: "active" | "inactive"
+      org_role: "business_owner" | "manager" | "employee" | "accountant"
+      perm_category:
+        | "organisation_details"
+        | "user_management"
+        | "user_numbers"
+        | "join_codes"
+        | "customers"
+        | "jobs"
+        | "work_lines"
+        | "documents"
+        | "invoices"
+        | "quotes"
       quote_status: "draft" | "sent" | "accepted" | "declined" | "expired"
     }
     CompositeTypes: {
@@ -492,6 +778,20 @@ export const Constants = {
       customer_account_type: ["cash", "credit"],
       invoice_status: ["draft", "sent", "paid", "overdue", "cancelled"],
       job_status: ["open", "invoiced"],
+      member_status: ["active", "inactive"],
+      org_role: ["business_owner", "manager", "employee", "accountant"],
+      perm_category: [
+        "organisation_details",
+        "user_management",
+        "user_numbers",
+        "join_codes",
+        "customers",
+        "jobs",
+        "work_lines",
+        "documents",
+        "invoices",
+        "quotes",
+      ],
       quote_status: ["draft", "sent", "accepted", "declined", "expired"],
     },
   },
