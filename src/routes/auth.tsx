@@ -21,8 +21,8 @@ function AuthPage() {
   const [mode, setMode] = useState<"signin" | "signup">(initialMode ?? "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [businessName, setBusinessName] = useState("");
-  const [contactName, setContactName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -40,7 +40,7 @@ function AuthPage() {
           email, password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { business_name: businessName, contact_name: contactName },
+            data: { first_name: firstName, last_name: lastName },
           },
         });
         if (error) throw error;
@@ -85,7 +85,7 @@ function AuthPage() {
           </div>
           <h2 className="text-2xl font-bold tracking-tight">{mode === "signin" ? "Welcome back" : "Create your account"}</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            {mode === "signin" ? "Sign in to your business." : "Get started in seconds. No credit card."}
+            {mode === "signin" ? "Sign in to your business." : "Just your name and email — set up your organisation afterwards."}
           </p>
 
           <Button type="button" variant="outline" className="w-full mt-6 h-11" onClick={google}>
@@ -99,13 +99,15 @@ function AuthPage() {
           <form onSubmit={onSubmit} className="space-y-3">
             {mode === "signup" && (
               <>
-                <div>
-                  <Label htmlFor="bn">Business name</Label>
-                  <Input id="bn" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="h-11" />
-                </div>
-                <div>
-                  <Label htmlFor="cn">Your name</Label>
-                  <Input id="cn" required value={contactName} onChange={(e) => setContactName(e.target.value)} className="h-11" />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="fn">First name</Label>
+                    <Input id="fn" required value={firstName} onChange={(e) => setFirstName(e.target.value)} className="h-11" />
+                  </div>
+                  <div>
+                    <Label htmlFor="ln">Last name</Label>
+                    <Input id="ln" required value={lastName} onChange={(e) => setLastName(e.target.value)} className="h-11" />
+                  </div>
                 </div>
               </>
             )}

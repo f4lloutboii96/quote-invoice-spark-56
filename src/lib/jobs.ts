@@ -37,27 +37,25 @@ export function uninvoicedLines(items: LineItem[]): LineItem[] {
 }
 
 
-export async function allocateJobNumber(userId: string): Promise<string> {
-  const { data: prof } = await supabase
-    .from("profiles")
-    .select("job_counter")
-    .eq("id", userId)
-    .maybeSingle();
-  const cur = (prof as { job_counter?: number } | null)?.job_counter ?? 9999;
-  const next = cur + 1;
-  await supabase.from("profiles").update({ job_counter: next }).eq("id", userId);
-  return String(next);
+/** Organisation-wide sequential job number. */
+export async function allocateJobNumber(_userId?: string): Promise<string> {
+  const { data, error } = await supabase.rpc("next_org_number", { p_kind: "job" });
+  if (error) throw new Error(error.message);
+  return data as unknown as string;
 }
 
-async function nextDocNumber(userId: string, kind: "quote" | "invoice") {
-  const col = kind === "quote" ? "quote_counter" : "invoice_counter";
-  const { data: prof } = await supabase.from("profiles").select(col).eq("id", userId).maybeSingle();
-  const rec = prof as unknown as Record<string, number> | null;
-  const next = ((rec?.[col] as number | undefined) ?? 0) + 1;
-  await supabase.from("profiles").update({ [col]: next } as never).eq("id", userId);
-  const year = new Date().getFullYear();
-  const prefix = kind === "quote" ? "PF" : "INV";
-  return `${prefix}-${year}-${String(next).padStart(4, "0")}`;
+async function nextDocNumber(_userId: string, kind: "quote" | "invoice") {
+  const { data, error } = await supabase.rpc("next_org_number", { p_kind: kind });
+  if (error) throw new Error(error.message);
+  return data as unknown as string;
+}
+
+/** Business details shown on documents come from the organisation. */
+async function documentBusiness(): Promise<Record<string, unknown>> {
+  const { data } = await supabase.from("organisations").select("*").limit(1).maybeSingle();
+  const org = data as Record<string, unknown> | null;
+  if (!org) return {};
+  return { ...org, business_name: org.name };
 }
 
 export async function saveJob(job: JobRow): Promise<JobRow> {
@@ -178,7 +176,7 @@ export async function generateJobDocument(
     result = { ...saved, line_items: res.job_line_items ?? saved.line_items, status: res.job_status ?? "invoiced" };
   }
 
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
+  const business = await documentBusiness();
 
   await generateDocumentPdf(
     {
@@ -196,7 +194,7 @@ export async function generateJobDocument(
       notes: saved.notes,
       terms,
     },
-    profile ?? {},
+    business,
     customer as never,
   );
 
@@ -271,8 +269,8 @@ export async function fetchJobDocuments(jobId: string): Promise<JobDocument[]> {
 export async function regenerateDocumentPdf(doc: JobDocument, jobNumber: string | null) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not signed in");
-  const [{ data: profile }, custRes] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle(),
+  const [business, custRes] = await Promise.all([
+    documentBusiness(),
     doc.customer_id
       ? supabase.from("customers").select("*").eq("id", doc.customer_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -293,7 +291,7 @@ export async function regenerateDocumentPdf(doc: JobDocument, jobNumber: string 
       notes: doc.notes,
       terms: doc.terms,
     },
-    profile ?? {},
+    business,
     (custRes.data as never) ?? null,
   );
 }
