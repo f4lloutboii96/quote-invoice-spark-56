@@ -1,9 +1,10 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Users, Briefcase, FileText, Receipt, Settings, LogOut, Search, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, Briefcase, FileText, Receipt, Settings, LogOut, Search, Menu, X, Building2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useProfile } from "@/hooks/use-profile";
+import { ROLE_LABEL, formatUserNumber, useOrg } from "@/hooks/use-org";
 import { GlobalSearch } from "./global-search";
 import { cn } from "@/lib/utils";
 
@@ -16,8 +17,13 @@ const NAV = [
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
+const ORG_NAV = { to: "/organisation", label: "Organisation", icon: Building2 } as const;
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: profile } = useProfile();
+  const { org, membership, can } = useOrg();
+  const showOrg = !membership || can("organisation_details") || can("user_management") || can("join_codes");
+  const navItems = showOrg ? [...NAV, ORG_NAV] : [...NAV];
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const location = useLocation();
