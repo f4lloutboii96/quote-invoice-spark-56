@@ -105,8 +105,10 @@ function Dashboard() {
 
       {!orgLoading && !membership && <OrganisationOnboarding />}
 
-
+      {membership && (
+      <>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+
 
         {kpis.map((k) => (
           <div key={k.label} className={`p-4 rounded-2xl border ${k.accent ? "bg-foreground text-background" : "bg-card"}`}>
