@@ -91,13 +91,20 @@ function Dashboard() {
         <div>
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {profile?.business_name ? `Welcome back, ${profile.business_name}.` : "Welcome back."}
+            {membership && org
+              ? `${org.name || "Your organisation"} · ${ROLE_LABEL[membership.role]} · User ${formatUserNumber(membership.user_number)}`
+              : "Welcome back."}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button asChild><Link to="/jobs/new"><Briefcase className="h-4 w-4 mr-2" /> New Job</Link></Button>
-        </div>
+        {membership && (
+          <div className="flex gap-2">
+            <Button asChild><Link to="/jobs/new"><Briefcase className="h-4 w-4 mr-2" /> New Job</Link></Button>
+          </div>
+        )}
       </div>
+
+      {!orgLoading && !membership && <OrganisationOnboarding />}
+
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
 
