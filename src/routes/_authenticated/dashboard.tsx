@@ -171,6 +171,8 @@ function Dashboard() {
         <QuickCard to="/quotes" icon={FileText} title="Pro-formas" body="Generated from a job." />
         <QuickCard to="/invoices" icon={Receipt} title="Invoices" body="Track what you're owed." />
       </div>
+      </>
+      )}
     </div>
   );
 }
