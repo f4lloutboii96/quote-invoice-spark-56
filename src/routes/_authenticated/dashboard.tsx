@@ -7,12 +7,15 @@ import { StatusBadge } from "@/components/status-badge";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FileText, Receipt, Users, ArrowUpRight, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useOrg, ROLE_LABEL, formatUserNumber } from "@/hooks/use-org";
+import { OrganisationOnboarding } from "@/components/organisation-onboarding";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({ component: Dashboard });
 
 function Dashboard() {
   const { data: profile } = useProfile();
-  const currency = profile?.currency ?? "GBP";
+  const { org, membership, isLoading: orgLoading } = useOrg();
+  const currency = org?.currency ?? profile?.currency ?? "GBP";
 
   const { data: stats } = useQuery({
     queryKey: ["dashboard-stats"],
@@ -88,15 +91,24 @@ function Dashboard() {
         <div>
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {profile?.business_name ? `Welcome back, ${profile.business_name}.` : "Welcome back."}
+            {membership && org
+              ? `${org.name || "Your organisation"} · ${ROLE_LABEL[membership.role]} · User ${formatUserNumber(membership.user_number)}`
+              : "Welcome back."}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button asChild><Link to="/jobs/new"><Briefcase className="h-4 w-4 mr-2" /> New Job</Link></Button>
-        </div>
+        {membership && (
+          <div className="flex gap-2">
+            <Button asChild><Link to="/jobs/new"><Briefcase className="h-4 w-4 mr-2" /> New Job</Link></Button>
+          </div>
+        )}
       </div>
 
+      {!orgLoading && !membership && <OrganisationOnboarding />}
+
+      {membership && (
+      <>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+
 
         {kpis.map((k) => (
           <div key={k.label} className={`p-4 rounded-2xl border ${k.accent ? "bg-foreground text-background" : "bg-card"}`}>
@@ -161,6 +173,8 @@ function Dashboard() {
         <QuickCard to="/quotes" icon={FileText} title="Pro-formas" body="Generated from a job." />
         <QuickCard to="/invoices" icon={Receipt} title="Invoices" body="Track what you're owed." />
       </div>
+      </>
+      )}
     </div>
   );
 }

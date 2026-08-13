@@ -1,9 +1,10 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Users, Briefcase, FileText, Receipt, Settings, LogOut, Search, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, Briefcase, FileText, Receipt, Settings, LogOut, Search, Menu, X, Building2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useProfile } from "@/hooks/use-profile";
+import { ROLE_LABEL, formatUserNumber, useOrg } from "@/hooks/use-org";
 import { GlobalSearch } from "./global-search";
 import { cn } from "@/lib/utils";
 
@@ -16,8 +17,13 @@ const NAV = [
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
+const ORG_NAV = { to: "/organisation", label: "Organisation", icon: Building2 } as const;
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: profile } = useProfile();
+  const { org, membership, can } = useOrg();
+  const showOrg = !membership || can("organisation_details") || can("user_management") || can("join_codes");
+  const navItems = showOrg ? [...NAV, ORG_NAV] : [...NAV];
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const location = useLocation();
@@ -39,7 +45,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
         <nav className="flex-1 p-3 space-y-1">
-          {NAV.map((n) => {
+          {navItems.map((n) => {
             const active = location.pathname.startsWith(n.to);
             return (
               <Link key={n.to} to={n.to}
@@ -52,8 +58,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="p-3 border-t">
           <div className="px-3 py-2 mb-2">
-            <div className="text-sm font-semibold truncate">{profile?.business_name || "Your business"}</div>
-            <div className="text-xs text-muted-foreground truncate">{profile?.email}</div>
+            <div className="text-sm font-semibold truncate">{org?.name || profile?.business_name || "No organisation"}</div>
+            <div className="text-xs text-muted-foreground truncate">
+              {membership ? `${ROLE_LABEL[membership.role]} · ${formatUserNumber(membership.user_number)}` : profile?.email}
+            </div>
           </div>
           <Button variant="ghost" size="sm" className="w-full justify-start" onClick={signOut}>
             <LogOut className="h-4 w-4 mr-2" /> Sign out
@@ -87,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button onClick={() => setMobileNav(false)} className="p-2"><X className="h-5 w-5" /></button>
             </div>
             <nav className="flex-1 p-3 space-y-1">
-              {NAV.map((n) => (
+              {navItems.map((n) => (
                 <Link key={n.to} to={n.to} onClick={() => setMobileNav(false)}
                   className="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium hover:bg-sidebar-accent">
                   <n.icon className="h-5 w-5" /> {n.label}
