@@ -7,12 +7,15 @@ import { StatusBadge } from "@/components/status-badge";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FileText, Receipt, Users, ArrowUpRight, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useOrg, ROLE_LABEL, formatUserNumber } from "@/hooks/use-org";
+import { OrganisationOnboarding } from "@/components/organisation-onboarding";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({ component: Dashboard });
 
 function Dashboard() {
   const { data: profile } = useProfile();
-  const currency = profile?.currency ?? "GBP";
+  const { org, membership, isLoading: orgLoading } = useOrg();
+  const currency = org?.currency ?? profile?.currency ?? "GBP";
 
   const { data: stats } = useQuery({
     queryKey: ["dashboard-stats"],
