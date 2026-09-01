@@ -5,6 +5,8 @@ export interface Profile {
   id: string;
   business_name: string;
   contact_name: string;
+  first_name: string;
+  last_name: string;
   email: string | null;
   logo_url: string | null;
   currency: string;
