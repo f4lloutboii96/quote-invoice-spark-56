@@ -61,7 +61,7 @@ export async function createInvoiceCredit(
   const { data, error } = await supabase.rpc("create_invoice_credit", {
     p_invoice_id: invoiceId,
     p_lines: lines as unknown as never,
-    p_reason: reason || null,
+    p_reason: reason || undefined,
   });
   if (error) throw new Error(error.message);
   return data as unknown as { number: string; total: number; is_full: boolean };
