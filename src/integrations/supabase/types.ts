@@ -14,6 +14,85 @@ export type Database = {
   }
   public: {
     Tables: {
+      credit_notes: {
+        Row: {
+          created_at: string
+          customer_id: string | null
+          discount_total: number
+          id: string
+          invoice_id: string
+          is_full: boolean
+          issue_date: string
+          line_items: Json
+          number: string
+          org_id: string
+          reason: string | null
+          subtotal: number
+          total: number
+          updated_at: string
+          user_id: string
+          vat_total: number
+        }
+        Insert: {
+          created_at?: string
+          customer_id?: string | null
+          discount_total?: number
+          id?: string
+          invoice_id: string
+          is_full?: boolean
+          issue_date?: string
+          line_items?: Json
+          number: string
+          org_id: string
+          reason?: string | null
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          user_id: string
+          vat_total?: number
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string | null
+          discount_total?: number
+          id?: string
+          invoice_id?: string
+          is_full?: boolean
+          issue_date?: string
+          line_items?: Json
+          number?: string
+          org_id?: string
+          reason?: string | null
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          user_id?: string
+          vat_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_notes_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_notes_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_notes_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           account_code: string | null
@@ -82,6 +161,7 @@ export type Database = {
           customer_id: string | null
           discount_total: number
           due_date: string | null
+          finalised_at: string | null
           id: string
           issue_date: string
           job_id: string | null
@@ -104,6 +184,7 @@ export type Database = {
           customer_id?: string | null
           discount_total?: number
           due_date?: string | null
+          finalised_at?: string | null
           id?: string
           issue_date?: string
           job_id?: string | null
@@ -126,6 +207,7 @@ export type Database = {
           customer_id?: string | null
           discount_total?: number
           due_date?: string | null
+          finalised_at?: string | null
           id?: string
           issue_date?: string
           job_id?: string | null
@@ -373,6 +455,7 @@ export type Database = {
         Row: {
           address: string | null
           created_at: string
+          credit_note_counter: number
           currency: string
           default_join_role: Database["public"]["Enums"]["org_role"]
           email: string | null
@@ -393,6 +476,7 @@ export type Database = {
         Insert: {
           address?: string | null
           created_at?: string
+          credit_note_counter?: number
           currency?: string
           default_join_role?: Database["public"]["Enums"]["org_role"]
           email?: string | null
@@ -413,6 +497,7 @@ export type Database = {
         Update: {
           address?: string | null
           created_at?: string
+          credit_note_counter?: number
           currency?: string
           default_join_role?: Database["public"]["Enums"]["org_role"]
           email?: string | null
@@ -501,6 +586,7 @@ export type Database = {
           customer_id: string | null
           discount_total: number
           expiry_date: string | null
+          finalised_at: string | null
           id: string
           issue_date: string
           job_id: string | null
@@ -521,6 +607,7 @@ export type Database = {
           customer_id?: string | null
           discount_total?: number
           expiry_date?: string | null
+          finalised_at?: string | null
           id?: string
           issue_date?: string
           job_id?: string | null
@@ -541,6 +628,7 @@ export type Database = {
           customer_id?: string | null
           discount_total?: number
           expiry_date?: string | null
+          finalised_at?: string | null
           id?: string
           issue_date?: string
           job_id?: string | null
@@ -585,6 +673,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_invoice_credit: {
+        Args: { p_invoice_id: string; p_lines: Json; p_reason?: string }
+        Returns: Json
+      }
       current_org_id: { Args: never; Returns: string }
       current_org_role: {
         Args: never
@@ -647,6 +739,7 @@ export type Database = {
         | "documents"
         | "invoices"
         | "quotes"
+        | "credit_invoices"
       quote_status: "draft" | "sent" | "accepted" | "declined" | "expired"
     }
     CompositeTypes: {
@@ -663,12 +756,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -692,11 +785,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -717,11 +810,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -742,11 +835,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -759,11 +852,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -791,6 +884,7 @@ export const Constants = {
         "documents",
         "invoices",
         "quotes",
+        "credit_invoices",
       ],
       quote_status: ["draft", "sent", "accepted", "declined", "expired"],
     },
