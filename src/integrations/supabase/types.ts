@@ -647,6 +647,7 @@ export type Database = {
         | "documents"
         | "invoices"
         | "quotes"
+        | "credit_invoices"
       quote_status: "draft" | "sent" | "accepted" | "declined" | "expired"
     }
     CompositeTypes: {
@@ -791,6 +792,7 @@ export const Constants = {
         "documents",
         "invoices",
         "quotes",
+        "credit_invoices",
       ],
       quote_status: ["draft", "sent", "accepted", "declined", "expired"],
     },
