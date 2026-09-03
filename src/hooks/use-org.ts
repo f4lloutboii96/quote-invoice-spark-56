@@ -29,9 +29,11 @@ export const CATEGORY_LABEL: Record<PermCategory, string> = {
   customers: "Customer details",
   jobs: "Jobs",
   work_lines: "Work lines",
-  documents: "Documents",
-  invoices: "Invoices",
-  quotes: "Pro-formas",
+  credit_invoices: "Credit invoices",
+};
+
+export const CATEGORY_DESCRIPTION: Partial<Record<PermCategory, string>> = {
+  credit_invoices: "Allows the employee to create full or partial credits against generated invoices.",
 };
 
 export const CATEGORIES = Object.keys(CATEGORY_LABEL) as PermCategory[];
