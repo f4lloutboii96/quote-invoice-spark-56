@@ -307,20 +307,33 @@ function OrgPermissions() {
           <tbody>
             {CATEGORIES.map((c) => (
               <tr key={c} className="border-t align-top">
-                <td className="p-3 font-medium">{CATEGORY_LABEL[c]}</td>
-                <td className="p-3 text-xs text-muted-foreground">View + Edit (locked)</td>
+                <td className="p-3 font-medium">
+                  {CATEGORY_LABEL[c]}
+                  {CATEGORY_DESCRIPTION[c] && (
+                    <div className="text-xs font-normal text-muted-foreground mt-1 max-w-xs">{CATEGORY_DESCRIPTION[c]}</div>
+                  )}
+                </td>
+                <td className="p-3 text-xs text-muted-foreground">
+                  {c === "credit_invoices" ? "Allowed (locked)" : "View + Edit (locked)"}
+                </td>
                 {ASSIGNABLE_ROLES.map((r) => {
                   const row = permissions.find((p) => p.role === r && p.category === c);
                   return (
                     <td key={r} className="p-3">
-                      <div className="flex items-center gap-4">
+                      {c === "credit_invoices" ? (
                         <label className="flex items-center gap-1.5 text-xs">
-                          <Checkbox checked={!!row?.can_view} onCheckedChange={(v) => toggle(r, c, "can_view", !!v)} /> View
+                          <Checkbox checked={!!row?.can_edit} onCheckedChange={(v) => toggle(r, c, "can_edit", !!v)} /> Allowed
                         </label>
-                        <label className="flex items-center gap-1.5 text-xs">
-                          <Checkbox checked={!!row?.can_edit} onCheckedChange={(v) => toggle(r, c, "can_edit", !!v)} /> Edit
-                        </label>
-                      </div>
+                      ) : (
+                        <div className="flex items-center gap-4">
+                          <label className="flex items-center gap-1.5 text-xs">
+                            <Checkbox checked={!!row?.can_view} onCheckedChange={(v) => toggle(r, c, "can_view", !!v)} /> View
+                          </label>
+                          <label className="flex items-center gap-1.5 text-xs">
+                            <Checkbox checked={!!row?.can_edit} onCheckedChange={(v) => toggle(r, c, "can_edit", !!v)} /> Edit
+                          </label>
+                        </div>
+                      )}
                     </td>
                   );
                 })}
