@@ -10,9 +10,7 @@ export type PermCategory =
   | "customers"
   | "jobs"
   | "work_lines"
-  | "documents"
-  | "invoices"
-  | "quotes";
+  | "credit_invoices";
 
 export const ROLE_LABEL: Record<OrgRole, string> = {
   business_owner: "Business Owner",
