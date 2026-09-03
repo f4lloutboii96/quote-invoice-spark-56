@@ -294,6 +294,10 @@ function OrgPermissions() {
         <p className="text-sm text-muted-foreground">
           The Business Owner always keeps full control and cannot be restricted.{saving ? " Saving…" : ""}
         </p>
+        <p className="text-xs text-muted-foreground mt-2">
+          Generated invoices and pro-formas are permanent records: everyone can view, print and download them, and
+          nobody can edit or delete them. Crediting is only available on invoices, never on pro-formas.
+        </p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
