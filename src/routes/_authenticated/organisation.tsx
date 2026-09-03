@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CURRENCIES } from "@/lib/format";
 import { toast } from "sonner";
 import {
-  ASSIGNABLE_ROLES, CATEGORIES, CATEGORY_LABEL, ROLE_LABEL, formatUserNumber,
+  ASSIGNABLE_ROLES, CATEGORIES, CATEGORY_LABEL, CATEGORY_DESCRIPTION, ROLE_LABEL, formatUserNumber,
   useInvalidateOrg, useOrg, useOrgMembers, type OrgRole, type PermCategory,
 } from "@/hooks/use-org";
 import { Building2, KeyRound, RefreshCw, ShieldCheck, Users } from "lucide-react";
