@@ -20,12 +20,14 @@ function Dashboard() {
   const { data: stats } = useQuery({
     queryKey: ["dashboard-stats"],
     queryFn: async () => {
-      const [jobs, invoices] = await Promise.all([
+      const [jobs, invoices, credits] = await Promise.all([
         supabase.from("jobs").select("id,line_items"),
         supabase.from("invoices").select("id,status,total,due_date,paid_date,created_at,updated_at,issue_date,job_id"),
+        supabase.from("credit_notes").select("id,total,issue_date,created_at"),
       ]);
       const js = jobs.data ?? [];
       const ivs = invoices.data ?? [];
+      const cns = credits.data ?? [];
       const isFullyInvoiced = (job: { line_items?: unknown }) => {
         const lines = (job.line_items as { invoiced?: boolean }[] | null) ?? [];
         return lines.length > 0 && lines.every((l) => !!l.invoiced);
@@ -36,10 +38,10 @@ function Dashboard() {
 
       // Monthly revenue (last 6 months, from paid invoices)
       const now = new Date();
-      const months: { key: string; label: string; revenue: number }[] = [];
+      const months: { key: string; label: string; revenue: number; credits: number; net: number }[] = [];
       for (let i = 5; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        months.push({ key: d.toISOString().slice(0, 7), label: d.toLocaleDateString(undefined, { month: "short" }), revenue: 0 });
+        months.push({ key: d.toISOString().slice(0, 7), label: d.toLocaleDateString(undefined, { month: "short" }), revenue: 0, credits: 0, net: 0 });
       }
       for (const iv of ivs) {
         if (iv.status !== "paid") continue;
@@ -47,6 +49,13 @@ function Dashboard() {
         const m = months.find((x) => x.key === k);
         if (m) m.revenue += Number(iv.total ?? 0);
       }
+      const creditedTotal = cns.reduce((s2, c) => s2 + Number(c.total ?? 0), 0);
+      for (const c of cns) {
+        const k = String(c.issue_date ?? c.created_at ?? "").slice(0, 7);
+        const m = months.find((x) => x.key === k);
+        if (m) m.credits += Number(c.total ?? 0);
+      }
+      for (const m of months) m.net = m.revenue - m.credits;
 
       return {
         invoicedJobs: js.filter(isFullyInvoiced).length,
@@ -54,6 +63,7 @@ function Dashboard() {
         invoicesPaid: ivs.filter((i) => i.status === "paid").length,
         outstanding,
         paidTotal,
+        creditedTotal,
         months,
         today,
       };
@@ -82,6 +92,7 @@ function Dashboard() {
     { label: "Open jobs", value: String(stats?.openJobs ?? 0) },
     { label: "Invoiced jobs", value: String(stats?.invoicedJobs ?? 0) },
     { label: "Invoices paid", value: String(stats?.invoicesPaid ?? 0) },
+    { label: "Credited", value: formatMoney(stats?.creditedTotal ?? 0, currency) },
     { label: "Customers", value: String(customersCount ?? 0) },
   ];
 
@@ -123,7 +134,7 @@ function Dashboard() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="font-semibold">Monthly revenue</h2>
-              <p className="text-xs text-muted-foreground">Paid invoices, last 6 months</p>
+              <p className="text-xs text-muted-foreground">Paid invoices less credits, last 6 months</p>
             </div>
           </div>
           <div className="h-56">
@@ -133,7 +144,7 @@ function Dashboard() {
                 <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
                 <YAxis tickLine={false} axisLine={false} fontSize={12} tickFormatter={(v) => formatMoney(v, currency).replace(/\.00$/, "")} />
                 <Tooltip formatter={(v: number) => formatMoney(v, currency)} contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)" }} />
-                <Bar dataKey="revenue" fill="var(--color-foreground)" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="net" name="Net revenue" fill="var(--color-foreground)" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

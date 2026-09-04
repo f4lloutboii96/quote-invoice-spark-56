@@ -16,7 +16,7 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { lineTotals, type LineItem } from "@/lib/calc";
 import { useOrg } from "@/hooks/use-org";
 import { regenerateDocumentPdf, type JobDocument } from "@/lib/jobs";
-import { createInvoiceCredit, creditedQuantities, fetchCreditNotes } from "@/lib/credit-notes";
+import { fetchCreditNote, generateCreditPdf, createInvoiceCredit, creditedQuantities, fetchCreditNotes } from "@/lib/credit-notes";
 
 export type DocKind = "invoice" | "quote";
 
@@ -276,6 +276,10 @@ function CreditDialog({
     try {
       const res = await createInvoiceCredit(doc.id, lines, reason);
       toast.success(`Credit note ${res.number} created (${formatMoney(res.total, currency)})`);
+      try {
+        const note = await fetchCreditNote(res.id);
+        if (note) await generateCreditPdf(note, doc.number);
+      } catch { /* the credit is saved even if the PDF fails */ }
       setQty({});
       setReason("");
       onOpenChange(false);
