@@ -1,9 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { LineItem } from "./calc";
+import { generateDocumentPdf } from "./pdf";
 
 export interface CreditNote {
   id: string;
   invoice_id: string;
+  customer_id: string | null;
   number: string;
   reason: string | null;
   is_full: boolean;
@@ -16,6 +18,30 @@ export interface CreditNote {
   created_at: string;
 }
 
+export interface CreditNoteListRow extends CreditNote {
+  customer_name: string | null;
+  invoice_number: string | null;
+}
+
+function mapRow(r: unknown): CreditNote {
+  const row = r as Record<string, unknown>;
+  return {
+    id: row.id as string,
+    invoice_id: row.invoice_id as string,
+    customer_id: (row.customer_id as string) ?? null,
+    number: row.number as string,
+    reason: (row.reason as string) ?? null,
+    is_full: !!row.is_full,
+    line_items: (row.line_items as unknown as LineItem[]) ?? [],
+    subtotal: Number(row.subtotal ?? 0),
+    discount_total: Number(row.discount_total ?? 0),
+    vat_total: Number(row.vat_total ?? 0),
+    total: Number(row.total ?? 0),
+    issue_date: row.issue_date as string,
+    created_at: row.created_at as string,
+  };
+}
+
 export async function fetchCreditNotes(invoiceId: string): Promise<CreditNote[]> {
   const { data, error } = await supabase
     .from("credit_notes")
@@ -23,23 +49,44 @@ export async function fetchCreditNotes(invoiceId: string): Promise<CreditNote[]>
     .eq("invoice_id", invoiceId)
     .order("created_at", { ascending: false });
   if (error) throw error;
+  return (data ?? []).map(mapRow);
+}
+
+/** All credits for the signed-in user's organisation (RLS scoped). */
+export async function fetchAllCreditNotes(): Promise<CreditNoteListRow[]> {
+  const { data, error } = await supabase
+    .from("credit_notes")
+    .select("*, customer:customers(name,company), invoice:invoices(number)")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
   return (data ?? []).map((r) => {
     const row = r as Record<string, unknown>;
+    const cust = row.customer as { name?: string | null; company?: string | null } | null;
+    const inv = row.invoice as { number?: string | null } | null;
     return {
-      id: row.id as string,
-      invoice_id: row.invoice_id as string,
-      number: row.number as string,
-      reason: (row.reason as string) ?? null,
-      is_full: !!row.is_full,
-      line_items: (row.line_items as unknown as LineItem[]) ?? [],
-      subtotal: Number(row.subtotal ?? 0),
-      discount_total: Number(row.discount_total ?? 0),
-      vat_total: Number(row.vat_total ?? 0),
-      total: Number(row.total ?? 0),
-      issue_date: row.issue_date as string,
-      created_at: row.created_at as string,
+      ...mapRow(row),
+      customer_name: cust?.company || cust?.name || null,
+      invoice_number: inv?.number ?? null,
     };
   });
+}
+
+export async function fetchCreditNote(id: string): Promise<CreditNoteListRow | null> {
+  const { data, error } = await supabase
+    .from("credit_notes")
+    .select("*, customer:customers(name,company), invoice:invoices(number)")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as Record<string, unknown>;
+  const cust = row.customer as { name?: string | null; company?: string | null } | null;
+  const inv = row.invoice as { number?: string | null } | null;
+  return {
+    ...mapRow(row),
+    customer_name: cust?.company || cust?.name || null,
+    invoice_number: inv?.number ?? null,
+  };
 }
 
 /** Quantity already credited per invoice line id. */
@@ -57,12 +104,43 @@ export async function createInvoiceCredit(
   invoiceId: string,
   lines: { id: string; quantity: number }[],
   reason: string,
-): Promise<{ number: string; total: number; is_full: boolean }> {
+): Promise<{ id: string; number: string; total: number; is_full: boolean }> {
   const { data, error } = await supabase.rpc("create_invoice_credit", {
     p_invoice_id: invoiceId,
     p_lines: lines as unknown as never,
     p_reason: reason || undefined,
   });
   if (error) throw new Error(error.message);
-  return data as unknown as { number: string; total: number; is_full: boolean };
+  return data as unknown as { id: string; number: string; total: number; is_full: boolean };
+}
+
+/** Produce the CREDIT PDF using the shared document layout. */
+export async function generateCreditPdf(note: CreditNote, invoiceNumber: string | null) {
+  const [{ data: org }, custRes] = await Promise.all([
+    supabase.from("organisations").select("*").limit(1).maybeSingle(),
+    note.customer_id
+      ? supabase.from("customers").select("*").eq("id", note.customer_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const o = (org as Record<string, unknown> | null) ?? {};
+  const business = { ...o, business_name: o.name };
+  await generateDocumentPdf(
+    {
+      kind: "Credit",
+      number: note.number,
+      issue_date: note.issue_date ?? note.created_at,
+      end_date: null,
+      original_ref: invoiceNumber,
+      credit_type: note.is_full ? "Full Credit" : "Partial Credit",
+      line_items: note.line_items,
+      subtotal: note.subtotal,
+      discount_total: note.discount_total,
+      vat_total: note.vat_total,
+      total: note.total,
+      notes: note.reason,
+      terms: null,
+    },
+    business as never,
+    (custRes.data as never) ?? null,
+  );
 }
