@@ -218,6 +218,8 @@ export function DocumentView({ kind, doc }: { kind: DocKind; doc: DocumentRecord
           onDone={() => {
             qc.invalidateQueries({ queryKey: ["credit-notes", doc.id] });
             qc.invalidateQueries({ queryKey: ["invoices"] });
+            qc.invalidateQueries({ queryKey: ["credit-notes"] });
+            qc.invalidateQueries({ queryKey: ["dashboard-stats"] });
           }}
         />
       )}
