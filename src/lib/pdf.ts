@@ -30,7 +30,9 @@ interface Customer {
 }
 
 interface DocData {
-  kind: "Quote" | "Invoice" | "Pro-forma Invoice";
+  kind: "Quote" | "Invoice" | "Pro-forma Invoice" | "Credit";
+  original_ref?: string | null;
+  credit_type?: "Full Credit" | "Partial Credit" | null;
   number: string;
   issue_date: string;
   end_date?: string | null;
