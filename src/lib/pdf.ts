@@ -157,11 +157,16 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
   const acctCode = customer?.account_code || customer?.account_number || "—";
 
   const invRows: [string, string][] = [
-    [`${doc.kind === "Quote" ? "Quote" : "Invoice"} Number`, doc.number || "—"],
+    [`${docWord} Number`, doc.number || "—"],
   ];
   if (doc.job_number) invRows.push(["Job Number", doc.job_number]);
   if (doc.kind === "Pro-forma Invoice") invRows.push(["Pro-forma Number", doc.number || "—"]);
-  invRows.push(["Purchase Order", "—"]);
+  if (doc.kind === "Credit") {
+    invRows.push(["Original Invoice", doc.original_ref || "—"]);
+    if (doc.credit_type) invRows.push(["Credit Type", doc.credit_type]);
+  } else {
+    invRows.push(["Purchase Order", "—"]);
+  }
   invRows.push(["VAT Number", profile.vat_registered && profile.vat_number ? profile.vat_number : "—"]);
   invRows.push(["Currency", currency]);
 
