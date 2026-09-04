@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -196,13 +197,13 @@ export function DocumentView({ kind, doc }: { kind: DocKind; doc: DocumentRecord
         <section className="rounded-2xl border bg-card overflow-hidden">
           <div className="p-4 border-b text-xs uppercase tracking-widest text-muted-foreground">Credit notes</div>
           {credits.map((c) => (
-            <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 p-4 border-b last:border-b-0">
+            <Link key={c.id} to="/credit-notes/$id" params={{ id: c.id }} className="flex flex-wrap items-center justify-between gap-3 p-4 border-b last:border-b-0 hover:bg-accent transition">
               <div className="min-w-0">
                 <div className="font-semibold">{c.number} · {c.is_full ? "Full credit" : "Partial credit"}</div>
                 <div className="text-xs text-muted-foreground">{formatDate(c.created_at)}{c.reason ? ` · ${c.reason}` : ""}</div>
               </div>
               <div className="font-semibold">-{formatMoney(c.total, currency)}</div>
-            </div>
+            </Link>
           ))}
         </section>
       )}
