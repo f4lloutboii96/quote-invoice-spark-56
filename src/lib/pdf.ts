@@ -229,9 +229,10 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
     pdf.setFont("helvetica", "bold").setFontSize(headingText.length > 10 ? 17 : 24).setTextColor(20);
     pdf.text(headingText, headerRightX + headerRightW - 3, headerY + 10, { align: "right" });
     const metaRows: [string, string][] = [
-      [`${doc.kind === "Quote" ? "Quote" : "Invoice"} Number`, doc.number || "—"],
-      [`${doc.kind === "Quote" ? "Quote" : "Invoice"} Date`, formatDate(doc.issue_date)],
+      [`${docWord} Number`, doc.number || "—"],
+      [`${docWord} Date`, formatDate(doc.issue_date)],
     ];
+    if (doc.kind === "Credit" && doc.original_ref) metaRows.push(["Original Invoice", doc.original_ref]);
     if (doc.end_date) metaRows.push([doc.end_label === "Expires" ? "Expiry Date" : "Due Date", formatDate(doc.end_date)]);
     if (doc.job_number) metaRows.push(["Job Number", doc.job_number]);
     const metaRight = headerRightX + headerRightW - 3;
@@ -246,7 +247,7 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
     });
 
     drawTitledBox(leftX, infoY, infoLeftW, infoH, "Bill To");
-    drawTitledBox(infoRightX, infoY, infoRightW, infoH, "Invoice Details");
+    drawTitledBox(infoRightX, infoY, infoRightW, infoH, `${docWord} Details`);
 
     const customerX = leftX + 3;
     let customerY = infoY + 8.2;
@@ -383,7 +384,7 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
     pdf.setFillColor(20, 20, 20);
     pdf.rect(totalsX, summaryY + summaryH - 8, totalsW, 8, "F");
     pdf.setFont("helvetica", "bold").setFontSize(10.5).setTextColor(255);
-    pdf.text("GRAND TOTAL", totalsX + 3, summaryY + summaryH - 2.5);
+    pdf.text(doc.kind === "Credit" ? "TOTAL CREDIT" : "GRAND TOTAL", totalsX + 3, summaryY + summaryH - 2.5);
     pdf.text(formatMoney(doc.total, currency), totalsRight, summaryY + summaryH - 2.5, { align: "right" });
     pdf.setTextColor(20);
 
@@ -408,7 +409,9 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
 
     drawTitledBox(leftX, termsY, contentW, termsH, "Terms & Conditions");
     const termsText = [doc.notes, doc.terms].filter((value) => value && value.trim()).join("\n").trim()
-      || "All goods and services remain subject to the agreed payment terms. Please quote the invoice number with payment.";
+      || (doc.kind === "Credit"
+        ? "This credit note has been raised against the original invoice shown above. The original invoice remains a permanent record and is unchanged."
+        : "All goods and services remain subject to the agreed payment terms. Please quote the invoice number with payment.");
     const termsLines = (pdf.splitTextToSize(termsText, contentW - 6) as string[]).slice(0, 4);
     pdf.setFont("helvetica", "normal").setFontSize(7.8).setTextColor(20);
     pdf.text(termsLines, leftX + 3, termsY + 8.2);
