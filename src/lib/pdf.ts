@@ -114,7 +114,8 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
 
   const headingText = doc.kind === "Pro-forma Invoice"
     ? "PRO-FORMA INVOICE"
-    : doc.kind === "Invoice" ? "INVOICE" : "QUOTE";
+    : doc.kind === "Invoice" ? "INVOICE" : doc.kind === "Credit" ? "CREDIT" : "QUOTE";
+  const docWord = doc.kind === "Quote" ? "Quote" : doc.kind === "Credit" ? "Credit" : "Invoice";
 
   const headerLeftW = contentW * 0.55 - gap / 2;
   const headerRightW = contentW * 0.45 - gap / 2;
