@@ -52,19 +52,6 @@ interface DocData {
   logo?: PreparedLogo | null;
 }
 
-async function loadImageDataUrl(url: string): Promise<string | null> {
-  try {
-    const res = await fetch(url);
-    const blob = await res.blob();
-    return await new Promise((resolve) => {
-      const r = new FileReader();
-      r.onloadend = () => resolve(r.result as string);
-      r.onerror = () => resolve(null);
-      r.readAsDataURL(blob);
-    });
-  } catch { return null; }
-}
-
 export async function generateDocumentPdf(doc: DocData, profile: Profile, customer: Customer | null) {
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
   const currency = profile.currency ?? "GBP";

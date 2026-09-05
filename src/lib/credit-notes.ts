@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { LineItem } from "./calc";
 import { generateDocumentPdf } from "./pdf";
+import { fetchLogoConfigByVersion, prepareLogoForPdf } from "./org-logo";
 
 export interface CreditNote {
   id: string;
@@ -16,6 +17,7 @@ export interface CreditNote {
   total: number;
   issue_date: string;
   created_at: string;
+  logo_version_id: string | null;
 }
 
 export interface CreditNoteListRow extends CreditNote {
@@ -39,6 +41,7 @@ function mapRow(r: unknown): CreditNote {
     total: Number(row.total ?? 0),
     issue_date: row.issue_date as string,
     created_at: row.created_at as string,
+    logo_version_id: (row.logo_version_id as string) ?? null,
   };
 }
 
@@ -124,8 +127,11 @@ export async function generateCreditPdf(note: CreditNote, invoiceNumber: string 
   ]);
   const o = (org as Record<string, unknown> | null) ?? {};
   const business = { ...o, business_name: o.name };
+  const logo = await prepareLogoForPdf(await fetchLogoConfigByVersion(note.logo_version_id));
+
   await generateDocumentPdf(
     {
+      logo,
       kind: "Credit",
       number: note.number,
       issue_date: note.issue_date ?? note.created_at,
