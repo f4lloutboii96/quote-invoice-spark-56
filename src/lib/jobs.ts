@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { LineItem } from "./calc";
 import { documentTotals } from "./calc";
 import { generateDocumentPdf } from "./pdf";
+import { fetchActiveLogoConfig, fetchLogoConfigByVersion, prepareLogoForPdf } from "./org-logo";
 import { fetchOutstandingForCustomer, CREDIT_EXCEEDED_MESSAGE } from "./credit";
 
 export type JobStatus = "open" | "invoiced";
@@ -178,8 +179,11 @@ export async function generateJobDocument(
 
   const business = await documentBusiness();
 
+  const logo = await prepareLogoForPdf(await fetchActiveLogoConfig());
+
   await generateDocumentPdf(
     {
+      logo,
       kind: kind === "quote" ? "Pro-forma Invoice" : "Invoice",
       number: docNumber,
       job_number: saved.number,
@@ -218,6 +222,7 @@ export interface JobDocument {
   subtotal: number;
   discount_total: number;
   vat_total: number;
+  logo_version_id: string | null;
 }
 
 export async function fetchJobDocuments(jobId: string): Promise<JobDocument[]> {
@@ -242,6 +247,7 @@ export async function fetchJobDocuments(jobId: string): Promise<JobDocument[]> {
       subtotal: Number(row.subtotal ?? 0),
       discount_total: Number(row.discount_total ?? 0),
       vat_total: Number(row.vat_total ?? 0),
+      logo_version_id: (row.logo_version_id as string) ?? null,
     };
   });
   const invoices: JobDocument[] = (i.data ?? []).map((r) => {
@@ -261,6 +267,7 @@ export async function fetchJobDocuments(jobId: string): Promise<JobDocument[]> {
       subtotal: Number(row.subtotal ?? 0),
       discount_total: Number(row.discount_total ?? 0),
       vat_total: Number(row.vat_total ?? 0),
+      logo_version_id: (row.logo_version_id as string) ?? null,
     };
   });
   return [...quotes, ...invoices].sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -275,8 +282,11 @@ export async function regenerateDocumentPdf(doc: JobDocument, jobNumber: string 
       ? supabase.from("customers").select("*").eq("id", doc.customer_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
+  const logo = await prepareLogoForPdf(await fetchLogoConfigByVersion(doc.logo_version_id));
+
   await generateDocumentPdf(
     {
+      logo,
       kind: doc.kind,
       number: doc.number,
       job_number: jobNumber,

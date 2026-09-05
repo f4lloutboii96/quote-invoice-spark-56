@@ -24,6 +24,7 @@ export type Database = {
           is_full: boolean
           issue_date: string
           line_items: Json
+          logo_version_id: string | null
           number: string
           org_id: string
           reason: string | null
@@ -42,6 +43,7 @@ export type Database = {
           is_full?: boolean
           issue_date?: string
           line_items?: Json
+          logo_version_id?: string | null
           number: string
           org_id: string
           reason?: string | null
@@ -60,6 +62,7 @@ export type Database = {
           is_full?: boolean
           issue_date?: string
           line_items?: Json
+          logo_version_id?: string | null
           number?: string
           org_id?: string
           reason?: string | null
@@ -82,6 +85,13 @@ export type Database = {
             columns: ["invoice_id"]
             isOneToOne: false
             referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_notes_logo_version_id_fkey"
+            columns: ["logo_version_id"]
+            isOneToOne: false
+            referencedRelation: "organisation_logo_versions"
             referencedColumns: ["id"]
           },
           {
@@ -166,6 +176,7 @@ export type Database = {
           issue_date: string
           job_id: string | null
           line_items: Json
+          logo_version_id: string | null
           notes: string | null
           number: string
           org_id: string | null
@@ -189,6 +200,7 @@ export type Database = {
           issue_date?: string
           job_id?: string | null
           line_items?: Json
+          logo_version_id?: string | null
           notes?: string | null
           number: string
           org_id?: string | null
@@ -212,6 +224,7 @@ export type Database = {
           issue_date?: string
           job_id?: string | null
           line_items?: Json
+          logo_version_id?: string | null
           notes?: string | null
           number?: string
           org_id?: string | null
@@ -238,6 +251,13 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_logo_version_id_fkey"
+            columns: ["logo_version_id"]
+            isOneToOne: false
+            referencedRelation: "organisation_logo_versions"
             referencedColumns: ["id"]
           },
           {
@@ -366,6 +386,50 @@ export type Database = {
           },
         ]
       }
+      organisation_logo_versions: {
+        Row: {
+          created_at: string
+          created_by: string
+          crop: Json | null
+          greyscale: boolean
+          id: string
+          org_id: string
+          rotation: number
+          storage_path: string
+          width_mm: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          crop?: Json | null
+          greyscale?: boolean
+          id?: string
+          org_id: string
+          rotation?: number
+          storage_path: string
+          width_mm?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          crop?: Json | null
+          greyscale?: boolean
+          id?: string
+          org_id?: string
+          rotation?: number
+          storage_path?: string
+          width_mm?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organisation_logo_versions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organisation_members: {
         Row: {
           created_at: string
@@ -462,7 +526,12 @@ export type Database = {
           id: string
           invoice_counter: number
           job_counter: number
+          logo_crop: Json | null
+          logo_greyscale: boolean
+          logo_rotation: number
           logo_url: string | null
+          logo_version_id: string | null
+          logo_width_mm: number
           name: string
           owner_id: string
           phone: string | null
@@ -483,7 +552,12 @@ export type Database = {
           id?: string
           invoice_counter?: number
           job_counter?: number
+          logo_crop?: Json | null
+          logo_greyscale?: boolean
+          logo_rotation?: number
           logo_url?: string | null
+          logo_version_id?: string | null
+          logo_width_mm?: number
           name?: string
           owner_id: string
           phone?: string | null
@@ -504,7 +578,12 @@ export type Database = {
           id?: string
           invoice_counter?: number
           job_counter?: number
+          logo_crop?: Json | null
+          logo_greyscale?: boolean
+          logo_rotation?: number
           logo_url?: string | null
+          logo_version_id?: string | null
+          logo_width_mm?: number
           name?: string
           owner_id?: string
           phone?: string | null
@@ -515,7 +594,15 @@ export type Database = {
           vat_registered?: boolean
           website?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "organisations_logo_version_fkey"
+            columns: ["logo_version_id"]
+            isOneToOne: false
+            referencedRelation: "organisation_logo_versions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -591,6 +678,7 @@ export type Database = {
           issue_date: string
           job_id: string | null
           line_items: Json
+          logo_version_id: string | null
           notes: string | null
           number: string
           org_id: string | null
@@ -612,6 +700,7 @@ export type Database = {
           issue_date?: string
           job_id?: string | null
           line_items?: Json
+          logo_version_id?: string | null
           notes?: string | null
           number: string
           org_id?: string | null
@@ -633,6 +722,7 @@ export type Database = {
           issue_date?: string
           job_id?: string | null
           line_items?: Json
+          logo_version_id?: string | null
           notes?: string | null
           number?: string
           org_id?: string | null
@@ -657,6 +747,13 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_logo_version_id_fkey"
+            columns: ["logo_version_id"]
+            isOneToOne: false
+            referencedRelation: "organisation_logo_versions"
             referencedColumns: ["id"]
           },
           {

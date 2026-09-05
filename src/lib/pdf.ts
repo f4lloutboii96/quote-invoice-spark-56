@@ -2,6 +2,7 @@ import jsPDF from "jspdf";
 import { formatDate, formatMoney } from "./format";
 import type { LineItem } from "./calc";
 import { lineTotals } from "./calc";
+import type { PreparedLogo } from "./org-logo";
 
 interface Profile {
   business_name?: string | null;
@@ -47,19 +48,8 @@ interface DocData {
   status?: string;
   quote_ref?: string | null;
   job_number?: string | null;
-}
-
-async function loadImageDataUrl(url: string): Promise<string | null> {
-  try {
-    const res = await fetch(url);
-    const blob = await res.blob();
-    return await new Promise((resolve) => {
-      const r = new FileReader();
-      r.onloadend = () => resolve(r.result as string);
-      r.onerror = () => resolve(null);
-      r.readAsDataURL(blob);
-    });
-  } catch { return null; }
+  /** Prepared organisation logo, shared by invoices, pro-formas and credits. */
+  logo?: PreparedLogo | null;
 }
 
 export async function generateDocumentPdf(doc: DocData, profile: Profile, customer: Customer | null) {
@@ -180,7 +170,7 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
   }
   const vatRows = Array.from(vatMap.entries()).sort((a, b) => a[0] - b[0]);
 
-  const logoData = profile.logo_url ? await loadImageDataUrl(profile.logo_url) : null;
+  const logo = doc.logo ?? null;
 
   const clampText = (value: string, maxWidth: number) => {
     if (pdf.getTextWidth(value) <= maxWidth) return value;
@@ -193,16 +183,30 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
     drawTitledBox(leftX, headerY, headerLeftW, headerH, "Business Details");
     drawBox(headerRightX, headerY, headerRightW, headerH);
 
-    let fx = leftX + 3;
-    const fyTop = headerY + 8;
-    if (logoData) {
+    // Business details on the left, organisation logo centred on the right of the same box.
+    const boxPad = 3.5;
+    const contentTop = headerY + 5;
+    const contentH = headerH - 5;
+    let logoW = 0;
+    if (logo) {
+      const maxW = Math.min(logo.widthMm, headerLeftW * 0.4);
+      const maxH = contentH - boxPad * 2;
+      let w = maxW;
+      let h = w / (logo.aspect || 1);
+      if (h > maxH) { h = maxH; w = h * (logo.aspect || 1); }
+      const x = leftX + headerLeftW - boxPad - w;
+      const y = contentTop + (contentH - h) / 2;
       try {
-        pdf.addImage(logoData, "PNG", fx, fyTop, 13, 13, undefined, "FAST");
-        fx += 16;
-      } catch { /* ignore */ }
+        pdf.addImage(logo.dataUrl, "PNG", x, y, w, h, undefined, "FAST");
+        logoW = w + boxPad;
+      } catch { /* a broken logo must never break the document */ }
     }
+
+    const fx = leftX + 3;
+    const fyTop = headerY + 9;
+    const textW = headerLeftW - (fx - leftX) - 4 - logoW;
     pdf.setFont("helvetica", "bold").setFontSize(12.5).setTextColor(20);
-    pdf.text(clampText(profile.business_name || "Your Business", headerLeftW - (fx - leftX) - 4), fx, fyTop + 3.2);
+    pdf.text(clampText(profile.business_name || "Your Business", textW), fx, fyTop + 3.2);
     pdf.setFont("helvetica", "normal").setFontSize(7.8).setTextColor(20);
     const addressLines = profile.address
       ? String(profile.address).split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
@@ -212,19 +216,10 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
       profile.phone ? `Tel: ${profile.phone}` : null,
       profile.email,
       profile.website,
-    ].filter(Boolean).slice(0, 4) as string[];
+    ].filter(Boolean).slice(0, 5) as string[];
     bizLines.forEach((text, index) => {
-      pdf.text(clampText(String(text), headerLeftW - (fx - leftX) - 4), fx, fyTop + 7.6 + index * 3.4);
+      pdf.text(clampText(String(text), textW), fx, fyTop + 7.6 + index * 3.4);
     });
-    pdf.setFont("helvetica", "bold").setFontSize(7.2).setTextColor(80);
-    pdf.text("VAT Number", leftX + 3, headerY + headerH - 2.5);
-    pdf.setFont("helvetica", "normal").setTextColor(20);
-    pdf.text(
-      profile.vat_registered && profile.vat_number ? profile.vat_number : "—",
-      leftX + headerLeftW - 3,
-      headerY + headerH - 2.5,
-      { align: "right" },
-    );
 
     pdf.setFont("helvetica", "bold").setFontSize(headingText.length > 10 ? 17 : 24).setTextColor(20);
     pdf.text(headingText, headerRightX + headerRightW - 3, headerY + 10, { align: "right" });
