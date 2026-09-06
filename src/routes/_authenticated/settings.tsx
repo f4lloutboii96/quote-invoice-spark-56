@@ -12,7 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CURRENCIES } from "@/lib/format";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { Upload } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/settings")({ component: SettingsPage });
 
@@ -29,7 +28,6 @@ function SettingsPage() {
     vat_registered: false, vat_number: "", address: "", phone: "", website: "", logo_url: "" as string | null,
   });
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
   useEffect(() => {
@@ -88,25 +86,6 @@ function SettingsPage() {
     } finally { setSaving(false); }
   }
 
-  async function uploadLogo(file: File) {
-    if (!org) return;
-    setUploading(true);
-    try {
-      const ext = file.name.split(".").pop() ?? "png";
-      const path = `${org.id}/logo.${ext}`;
-      const { error } = await supabase.storage.from("logos").upload(path, file, { upsert: true });
-      if (error) throw error;
-      const { error: oErr } = await supabase.from("organisations").update({ logo_url: path } as never).eq("id", org.id);
-      if (oErr) throw oErr;
-      const { data: signed } = await supabase.storage.from("logos").createSignedUrl(path, 3600);
-      setLogoPreview(signed?.signedUrl ?? null);
-      setForm((f) => ({ ...f, logo_url: path }));
-      invalidateOrg();
-      toast.success("Logo uploaded");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Upload failed");
-    } finally { setUploading(false); }
-  }
 
   return (
     <div className="space-y-6 max-w-3xl">
