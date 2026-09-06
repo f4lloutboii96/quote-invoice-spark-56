@@ -144,12 +144,14 @@ function SettingsPage() {
               <div className="h-20 w-20 rounded-xl border grid place-items-center overflow-hidden bg-muted">
                 {logoPreview ? <img src={logoPreview} alt="Organisation logo" className="h-full w-full object-contain" /> : <span className="text-xs text-muted-foreground">No logo</span>}
               </div>
-              {editable && (
-                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border cursor-pointer hover:bg-muted text-sm font-medium">
-                  <Upload className="h-4 w-4" /> {uploading ? "Uploading…" : "Upload"}
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadLogo(f); }} />
-                </label>
-              )}
+              <div className="text-sm text-muted-foreground">
+                The logo, its crop, size and colour are managed by the Business Owner.
+                {isOwner && (
+                  <div className="mt-2">
+                    <Button asChild variant="outline" size="sm"><Link to="/business-logo">Manage business logo</Link></Button>
+                  </div>
+                )}
+              </div>
             </div>
           </section>
 
