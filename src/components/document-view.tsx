@@ -36,6 +36,7 @@ export interface DocumentRecord {
   discount_total: number;
   vat_total: number;
   total: number;
+  logo_version_id: string | null;
 }
 
 export function DocumentView({ kind, doc }: { kind: DocKind; doc: DocumentRecord }) {
@@ -93,6 +94,7 @@ export function DocumentView({ kind, doc }: { kind: DocKind; doc: DocumentRecord
       subtotal: doc.subtotal,
       discount_total: doc.discount_total,
       vat_total: doc.vat_total,
+      logo_version_id: doc.logo_version_id,
     };
     try {
       await regenerateDocumentPdf(jd, job?.number ?? null);
