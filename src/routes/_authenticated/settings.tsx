@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/settings")({ component: Se
 
 function SettingsPage() {
   const { data: profile } = useProfile();
-  const { org, membership, can } = useOrg();
+  const { org, membership, can, isOwner } = useOrg();
   const invalidateOrg = useInvalidateOrg();
   const qc = useQueryClient();
   const editable = can("organisation_details", true);
