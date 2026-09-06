@@ -12,13 +12,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CURRENCIES } from "@/lib/format";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { Upload } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/settings")({ component: SettingsPage });
 
 function SettingsPage() {
   const { data: profile } = useProfile();
-  const { org, membership, can } = useOrg();
+  const { org, membership, can, isOwner } = useOrg();
   const invalidateOrg = useInvalidateOrg();
   const qc = useQueryClient();
   const editable = can("organisation_details", true);
@@ -29,7 +28,6 @@ function SettingsPage() {
     vat_registered: false, vat_number: "", address: "", phone: "", website: "", logo_url: "" as string | null,
   });
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
   useEffect(() => {
@@ -88,25 +86,6 @@ function SettingsPage() {
     } finally { setSaving(false); }
   }
 
-  async function uploadLogo(file: File) {
-    if (!org) return;
-    setUploading(true);
-    try {
-      const ext = file.name.split(".").pop() ?? "png";
-      const path = `${org.id}/logo.${ext}`;
-      const { error } = await supabase.storage.from("logos").upload(path, file, { upsert: true });
-      if (error) throw error;
-      const { error: oErr } = await supabase.from("organisations").update({ logo_url: path } as never).eq("id", org.id);
-      if (oErr) throw oErr;
-      const { data: signed } = await supabase.storage.from("logos").createSignedUrl(path, 3600);
-      setLogoPreview(signed?.signedUrl ?? null);
-      setForm((f) => ({ ...f, logo_url: path }));
-      invalidateOrg();
-      toast.success("Logo uploaded");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Upload failed");
-    } finally { setUploading(false); }
-  }
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -144,12 +123,14 @@ function SettingsPage() {
               <div className="h-20 w-20 rounded-xl border grid place-items-center overflow-hidden bg-muted">
                 {logoPreview ? <img src={logoPreview} alt="Organisation logo" className="h-full w-full object-contain" /> : <span className="text-xs text-muted-foreground">No logo</span>}
               </div>
-              {editable && (
-                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border cursor-pointer hover:bg-muted text-sm font-medium">
-                  <Upload className="h-4 w-4" /> {uploading ? "Uploading…" : "Upload"}
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadLogo(f); }} />
-                </label>
-              )}
+              <div className="text-sm text-muted-foreground">
+                The logo, its crop, size and colour are managed by the Business Owner.
+                {isOwner && (
+                  <div className="mt-2">
+                    <Button asChild variant="outline" size="sm"><Link to="/business-logo">Manage business logo</Link></Button>
+                  </div>
+                )}
+              </div>
             </div>
           </section>
 

@@ -55,6 +55,11 @@ export interface Organisation {
   quote_counter: number;
   invoice_counter: number;
   user_counter: number;
+  logo_rotation: number;
+  logo_crop: { x: number; y: number; width: number; height: number } | null;
+  logo_width_mm: number;
+  logo_greyscale: boolean;
+  logo_version_id: string | null;
 }
 
 export interface Membership {

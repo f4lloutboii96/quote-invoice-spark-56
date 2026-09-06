@@ -48,6 +48,7 @@ function QuoteDetail() {
     discount_total: Number(data.discount_total ?? 0),
     vat_total: Number(data.vat_total ?? 0),
     total: Number(data.total ?? 0),
+    logo_version_id: (data as { logo_version_id?: string | null }).logo_version_id ?? null,
   };
 
   return <DocumentView kind="quote" doc={doc} />;
