@@ -98,21 +98,25 @@ export function useOrg() {
       const userId = u.user?.id ?? null;
       if (!userId) return { userId: null, membership: null, org: null, permissions: [] };
 
-      const { data: m } = await supabase
+      const { data: m, error: mErr } = await supabase
         .from("organisation_members")
         .select("id,org_id,user_id,role,user_number,status")
         .eq("user_id", userId)
         .maybeSingle();
+      if (mErr) throw new Error(`Could not load your organisation membership: ${mErr.message}`);
       const membership = (m as Membership | null) ?? null;
       if (!membership) return { userId, membership: null, org: null, permissions: [] };
 
-      const [{ data: org }, { data: perms }] = await Promise.all([
+      const [{ data: org, error: oErr }, { data: perms, error: pErr }] = await Promise.all([
         supabase.from("organisations").select("*").eq("id", membership.org_id).maybeSingle(),
         supabase
           .from("organisation_permissions")
           .select("id,role,category,can_view,can_edit")
           .eq("org_id", membership.org_id),
       ]);
+      if (oErr) throw new Error(`Could not load your organisation: ${oErr.message}`);
+      if (pErr) throw new Error(`Could not load organisation permissions: ${pErr.message}`);
+      if (!org) throw new Error("You are a member of an organisation, but it could not be loaded.");
 
       return {
         userId,
@@ -143,6 +147,13 @@ export function useOrg() {
     isOwner: !!isOwner,
     can,
   };
+}
+
+export function errorMessage(e: unknown, fallback: string) {
+  if (e instanceof Error) return e.message;
+  if (e && typeof e === "object" && "message" in e && typeof (e as { message: unknown }).message === "string")
+    return (e as { message: string }).message;
+  return fallback;
 }
 
 export function useInvalidateOrg() {

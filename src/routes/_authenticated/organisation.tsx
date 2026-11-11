@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CURRENCIES } from "@/lib/format";
 import { toast } from "sonner";
 import {
-  ASSIGNABLE_ROLES, CATEGORIES, CATEGORY_LABEL, CATEGORY_DESCRIPTION, ROLE_LABEL, formatUserNumber,
+  ASSIGNABLE_ROLES, CATEGORIES, CATEGORY_LABEL, CATEGORY_DESCRIPTION, ROLE_LABEL, formatUserNumber, errorMessage,
   useInvalidateOrg, useOrg, useOrgMembers, type OrgRole, type PermCategory,
 } from "@/hooks/use-org";
 import { Building2, KeyRound, RefreshCw, ShieldCheck, Users } from "lucide-react";
@@ -33,10 +33,11 @@ export const Route = createFileRoute("/_authenticated/organisation")({
 });
 
 function OrganisationPage() {
-  const { org, membership, isOwner, can, isLoading } = useOrg();
+  const { org, membership, isOwner, can, isLoading, error, refetch } = useOrg();
   const invalidate = useInvalidateOrg();
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (error) return <OrgLoadError message={error.message} onRetry={() => refetch()} />;
   if (!membership || !org) return <CreateOrganisation onDone={invalidate} />;
 
   return (
@@ -67,6 +68,17 @@ function OrganisationPage() {
   );
 }
 
+export function OrgLoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="max-w-lg p-5 rounded-2xl border border-destructive/40 bg-card space-y-3">
+      <h2 className="font-semibold">Your organisation could not be loaded</h2>
+      <p className="text-sm text-muted-foreground">This is a loading problem, not a missing organisation. Your data has not been changed.</p>
+      <p className="text-xs font-mono text-muted-foreground break-words">{message}</p>
+      <Button variant="outline" onClick={onRetry}>Try again</Button>
+    </div>
+  );
+}
+
 function CreateOrganisation({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
@@ -78,6 +90,14 @@ function CreateOrganisation({ onDone }: { onDone: () => void }) {
     try {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Not signed in");
+      const { data: existing, error: exErr } = await supabase
+        .from("organisation_members").select("id").eq("user_id", u.user.id).maybeSingle();
+      if (exErr) throw exErr;
+      if (existing) {
+        toast.info("You already belong to an organisation — loading it.");
+        onDone();
+        return;
+      }
       const { error } = await supabase
         .from("organisations")
         .insert({ name: name.trim(), address: address || null, owner_id: u.user.id, email: u.user.email } as never);
@@ -85,7 +105,7 @@ function CreateOrganisation({ onDone }: { onDone: () => void }) {
       toast.success("Organisation created — you are the Business Owner (0001)");
       onDone();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not create organisation");
+      toast.error(`Could not create organisation: ${errorMessage(e, "unknown error")}`);
     } finally { setBusy(false); }
   }
 

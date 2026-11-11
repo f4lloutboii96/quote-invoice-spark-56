@@ -9,12 +9,13 @@ import { FileText, Receipt, Users, ArrowUpRight, Briefcase } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { useOrg, ROLE_LABEL, formatUserNumber } from "@/hooks/use-org";
 import { OrganisationOnboarding } from "@/components/organisation-onboarding";
+import { OrgLoadError } from "./organisation";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({ component: Dashboard });
 
 function Dashboard() {
   const { data: profile } = useProfile();
-  const { org, membership, isLoading: orgLoading } = useOrg();
+  const { org, membership, isLoading: orgLoading, error: orgError, refetch: refetchOrg } = useOrg();
   const currency = org?.currency ?? profile?.currency ?? "GBP";
 
   const { data: stats } = useQuery({
@@ -114,7 +115,8 @@ function Dashboard() {
         )}
       </div>
 
-      {!orgLoading && !membership && <OrganisationOnboarding />}
+      {orgError && <OrgLoadError message={orgError.message} onRetry={() => refetchOrg()} />}
+      {!orgLoading && !orgError && !membership && <OrganisationOnboarding />}
 
       {membership && (
       <>
