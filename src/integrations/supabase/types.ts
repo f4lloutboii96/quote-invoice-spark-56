@@ -802,6 +802,10 @@ export type Database = {
       }
       is_org_owner: { Args: never; Returns: boolean }
       join_organisation: { Args: { p_code: string }; Returns: Json }
+      mark_invoice_paid: {
+        Args: { p_invoice_id: string; p_paid_date?: string }
+        Returns: Json
+      }
       next_org_number: { Args: { p_kind: string }; Returns: string }
       org_members_directory: {
         Args: never
@@ -837,6 +841,7 @@ export type Database = {
         | "invoices"
         | "quotes"
         | "credit_invoices"
+        | "record_payments"
       quote_status: "draft" | "sent" | "accepted" | "declined" | "expired"
     }
     CompositeTypes: {
@@ -982,6 +987,7 @@ export const Constants = {
         "invoices",
         "quotes",
         "credit_invoices",
+        "record_payments",
       ],
       quote_status: ["draft", "sent", "accepted", "declined", "expired"],
     },
