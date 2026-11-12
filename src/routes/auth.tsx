@@ -11,6 +11,11 @@ import { toast } from "sonner";
 const search = z.object({ mode: z.enum(["signin", "signup"]).optional() });
 
 export const Route = createFileRoute("/auth")({
+  head: () => ({ meta: [
+    { title: "Sign In · TradeLedger" }, { name: "description", content: "Sign in to your TradeLedger business account." },
+    { property: "og:title", content: "Sign In · TradeLedger" }, { property: "og:description", content: "Access your jobs and invoices securely." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }),
   validateSearch: search,
   component: AuthPage,
 });

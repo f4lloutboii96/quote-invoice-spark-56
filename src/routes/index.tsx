@@ -2,6 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check, FileText, Receipt, Smartphone, Users, Zap } from "lucide-react";
 
 export const Route = createFileRoute("/")({
+  head: () => ({ meta: [
+    { title: "TradeLedger · Jobs, Invoices and Payments" },
+    { name: "description", content: "Manage trade jobs, professional invoices and payment tracking with TradeLedger." },
+    { property: "og:title", content: "TradeLedger · Jobs, Invoices and Payments" },
+    { property: "og:description", content: "Professional paperwork and payment tracking for tradespeople." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }),
   component: Landing,
 });
 

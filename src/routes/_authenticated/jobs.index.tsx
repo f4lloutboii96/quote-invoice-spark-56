@@ -9,7 +9,13 @@ import { formatDate } from "@/lib/format";
 import { JOB_STATUS_LABEL, computeJobStatus, type JobStatus } from "@/lib/jobs";
 import type { LineItem } from "@/lib/calc";
 
-export const Route = createFileRoute("/_authenticated/jobs/")({ component: JobsList });
+export const Route = createFileRoute("/_authenticated/jobs/")({
+  head: () => ({ meta: [
+    { title: "Jobs · TradeLedger" }, { name: "description", content: "Track your open and invoiced trade jobs." },
+    { property: "og:title", content: "Jobs · TradeLedger" }, { property: "og:description", content: "Your organisation's jobs and work." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }), component: JobsList,
+});
 
 interface JobListRow {
   id: string;

@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, Lock, Receipt } from "lucide-react";
+import { Download, Lock, Receipt, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import { lineTotals, type LineItem } from "@/lib/calc";
 import { useOrg } from "@/hooks/use-org";
 import { regenerateDocumentPdf, type JobDocument } from "@/lib/jobs";
 import { fetchCreditNote, generateCreditPdf, createInvoiceCredit, creditedQuantities, fetchCreditNotes } from "@/lib/credit-notes";
+import { invoiceStatus, outstandingAmount, todayDate } from "@/lib/payments";
 
 export type DocKind = "invoice" | "quote";
 
@@ -37,6 +38,7 @@ export interface DocumentRecord {
   vat_total: number;
   total: number;
   logo_version_id: string | null;
+  paid_date?: string | null;
 }
 
 export function DocumentView({ kind, doc }: { kind: DocKind; doc: DocumentRecord }) {
@@ -46,12 +48,17 @@ export function DocumentView({ kind, doc }: { kind: DocKind; doc: DocumentRecord
   const isInvoice = kind === "invoice";
   const label = isInvoice ? "Invoice" : "Pro-forma Invoice";
   const [creditOpen, setCreditOpen] = useState(false);
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [paymentDate, setPaymentDate] = useState(todayDate());
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const status = isInvoice ? invoiceStatus({ status: doc.status, due_date: doc.end_date }) : doc.status;
 
   const { data: customer } = useQuery({
     queryKey: ["doc-customer", doc.customer_id],
     enabled: !!doc.customer_id,
     queryFn: async () => {
-      const { data } = await supabase.from("customers").select("*").eq("id", doc.customer_id!).maybeSingle();
+      if (!doc.customer_id) return null;
+      const { data } = await supabase.from("customers").select("*").eq("id", doc.customer_id).maybeSingle();
       return data as Record<string, unknown> | null;
     },
   });
@@ -60,7 +67,8 @@ export function DocumentView({ kind, doc }: { kind: DocKind; doc: DocumentRecord
     queryKey: ["doc-job", doc.job_id],
     enabled: !!doc.job_id,
     queryFn: async () => {
-      const { data } = await supabase.from("jobs").select("number").eq("id", doc.job_id!).maybeSingle();
+      if (!doc.job_id) return null;
+      const { data } = await supabase.from("jobs").select("number").eq("id", doc.job_id).maybeSingle();
       return data as { number: string | null } | null;
     },
   });
@@ -77,6 +85,22 @@ export function DocumentView({ kind, doc }: { kind: DocKind; doc: DocumentRecord
     (s, l) => s + Math.max(Number(l.quantity || 0) - (credited[l.id] ?? 0), 0), 0,
   );
   const canCredit = isInvoice && can("credit_invoices", true) && remainingQty > 0;
+  const outstanding = outstandingAmount(doc, creditedTotal);
+  const canPay = isInvoice && can("record_payments", true) && (["sent", "overdue"].includes(status) ? outstanding > 0 : status === "paid");
+
+  async function recordPayment() {
+    if (!paymentDate || paymentDate > todayDate()) return toast.error("Payment date must be today or earlier");
+    setPaymentBusy(true);
+    try {
+      const { error } = await supabase.rpc("mark_invoice_paid", { p_invoice_id: doc.id, p_paid_date: paymentDate });
+      if (error) throw error;
+      await qc.invalidateQueries();
+      setPaymentOpen(false);
+      toast.success(status === "paid" ? "Payment date updated" : "Invoice marked as paid");
+    } catch (e) {
+      toast.error(e && typeof e === "object" && "message" in e ? String(e.message) : "Could not record payment");
+    } finally { setPaymentBusy(false); }
+  }
 
   async function download() {
     const jd: JobDocument = {
@@ -111,11 +135,15 @@ export function DocumentView({ kind, doc }: { kind: DocKind; doc: DocumentRecord
           <h1 className="text-2xl md:text-3xl font-black tracking-tight truncate">{doc.number}</h1>
           <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
             <Lock className="h-3.5 w-3.5" />
-            Generated {doc.finalised_at ? formatDate(doc.finalised_at) : formatDate(doc.issue_date)} · permanent record, cannot be edited or deleted
+            Generated {doc.finalised_at ? formatDate(doc.finalised_at) : formatDate(doc.issue_date)} · document content cannot be edited or deleted
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={download}><Download className="h-4 w-4 mr-2" /> Download PDF</Button>
+          {canPay && <Button variant={status === "paid" ? "outline" : "default"} onClick={() => {
+            setPaymentDate(doc.paid_date ?? todayDate());
+            setPaymentOpen(true);
+          }}><Check className="h-4 w-4 mr-2" />{status === "paid" ? "Adjust payment date" : "Mark as Paid"}</Button>}
           {canCredit && (
             <Button onClick={() => setCreditOpen(true)}><Receipt className="h-4 w-4 mr-2" /> Credit invoice</Button>
           )}
@@ -123,11 +151,16 @@ export function DocumentView({ kind, doc }: { kind: DocKind; doc: DocumentRecord
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
-        <Stat label="Status" value={<StatusBadge status={doc.status} />} />
+        <Stat label="Status" value={<StatusBadge status={status} />} />
         <Stat label="Issued" value={formatDate(doc.issue_date)} />
         <Stat label={isInvoice ? "Due" : "Valid until"} value={doc.end_date ? formatDate(doc.end_date) : "—"} />
         <Stat label="Total" value={formatMoney(doc.total, currency)} dark />
       </div>
+
+      {isInvoice && <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+        {status === "paid" && <div>Payment date <span className="font-semibold">{doc.paid_date ? formatDate(doc.paid_date) : "Not recorded"}</span></div>}
+        <div>Outstanding <span className="font-semibold">{formatMoney(outstanding, currency)}</span></div>
+      </div>}
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="p-4 rounded-2xl border bg-card space-y-1">
@@ -225,6 +258,16 @@ export function DocumentView({ kind, doc }: { kind: DocKind; doc: DocumentRecord
           }}
         />
       )}
+      <Dialog open={paymentOpen} onOpenChange={(open) => { if (!paymentBusy) setPaymentOpen(open); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{status === "paid" ? "Adjust payment date" : `Mark ${doc.number} as Paid`}</DialogTitle>
+            <DialogDescription>{status === "paid" ? "Update when payment was received." : `Confirm receipt of ${formatMoney(outstanding, currency)}. Invoice content remains unchanged.`}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2"><Label htmlFor="payment-date">Payment date</Label><Input id="payment-date" type="date" max={todayDate()} value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} disabled={paymentBusy} /></div>
+          <DialogFooter><Button variant="outline" disabled={paymentBusy} onClick={() => setPaymentOpen(false)}>Cancel</Button><Button disabled={paymentBusy || !paymentDate} onClick={recordPayment}>{paymentBusy ? "Saving…" : status === "paid" ? "Save payment date" : "Confirm payment"}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -4,14 +4,23 @@ import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "@/hooks/use-profile";
 import { formatMoney } from "@/lib/format";
 import { StatusBadge } from "@/components/status-badge";
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FileText, Receipt, Users, ArrowUpRight, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useOrg, ROLE_LABEL, formatUserNumber } from "@/hooks/use-org";
 import { OrganisationOnboarding } from "@/components/organisation-onboarding";
 import { OrgLoadError } from "./organisation";
+import { invoiceStatus, paymentSummary } from "@/lib/payments";
 
-export const Route = createFileRoute("/_authenticated/dashboard")({ component: Dashboard });
+export const Route = createFileRoute("/_authenticated/dashboard")({
+  head: () => ({ meta: [
+    { title: "Earnings Dashboard · TradeLedger" },
+    { name: "description", content: "Review paid earnings, unpaid invoices, overdue balances and jobs." },
+    { property: "og:title", content: "Earnings Dashboard · TradeLedger" },
+    { property: "og:description", content: "Your monthly payment position and business activity in TradeLedger." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }), component: Dashboard,
+});
 
 function Dashboard() {
   const { data: profile } = useProfile();
@@ -20,12 +29,14 @@ function Dashboard() {
 
   const { data: stats } = useQuery({
     queryKey: ["dashboard-stats"],
+    refetchInterval: 60_000,
     queryFn: async () => {
       const [jobs, invoices, credits] = await Promise.all([
         supabase.from("jobs").select("id,line_items"),
         supabase.from("invoices").select("id,status,total,due_date,paid_date,created_at,updated_at,issue_date,job_id"),
-        supabase.from("credit_notes").select("id,total,issue_date,created_at"),
+        supabase.from("credit_notes").select("id,invoice_id,total,issue_date,created_at"),
       ]);
+      for (const result of [jobs, invoices, credits]) if (result.error) throw result.error;
       const js = jobs.data ?? [];
       const ivs = invoices.data ?? [];
       const cns = credits.data ?? [];
@@ -33,40 +44,11 @@ function Dashboard() {
         const lines = (job.line_items as { invoiced?: boolean }[] | null) ?? [];
         return lines.length > 0 && lines.every((l) => !!l.invoiced);
       };
-      const today = new Date().toISOString().slice(0, 10);
-      const outstanding = ivs.filter((i) => i.status === "sent" || i.status === "overdue").reduce((s, i) => s + Number(i.total ?? 0), 0);
-      const paidTotal = ivs.filter((i) => i.status === "paid").reduce((s, i) => s + Number(i.total ?? 0), 0);
-
-      // Monthly revenue (last 6 months, from paid invoices)
-      const now = new Date();
-      const months: { key: string; label: string; revenue: number; credits: number; net: number }[] = [];
-      for (let i = 5; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        months.push({ key: d.toISOString().slice(0, 7), label: d.toLocaleDateString(undefined, { month: "short" }), revenue: 0, credits: 0, net: 0 });
-      }
-      for (const iv of ivs) {
-        if (iv.status !== "paid") continue;
-        const k = (iv.paid_date ?? iv.issue_date ?? "").slice(0, 7);
-        const m = months.find((x) => x.key === k);
-        if (m) m.revenue += Number(iv.total ?? 0);
-      }
-      const creditedTotal = cns.reduce((s2, c) => s2 + Number(c.total ?? 0), 0);
-      for (const c of cns) {
-        const k = String(c.issue_date ?? c.created_at ?? "").slice(0, 7);
-        const m = months.find((x) => x.key === k);
-        if (m) m.credits += Number(c.total ?? 0);
-      }
-      for (const m of months) m.net = m.revenue - m.credits;
-
       return {
         invoicedJobs: js.filter(isFullyInvoiced).length,
         openJobs: js.filter((j) => !isFullyInvoiced(j)).length,
         invoicesPaid: ivs.filter((i) => i.status === "paid").length,
-        outstanding,
-        paidTotal,
-        creditedTotal,
-        months,
-        today,
+        ...paymentSummary(ivs, cns),
       };
     },
   });
@@ -81,6 +63,7 @@ function Dashboard() {
 
   const { data: recentInvoices } = useQuery({
     queryKey: ["recent-invoices"],
+    refetchInterval: 60_000,
     queryFn: async () => {
       const { data } = await supabase.from("invoices").select("id,number,total,status,due_date,customer:customers(name,company)").order("updated_at", { ascending: false }).limit(5);
       return data ?? [];
@@ -89,6 +72,7 @@ function Dashboard() {
 
   const kpis = [
     { label: "Outstanding", value: formatMoney(stats?.outstanding ?? 0, currency), accent: true },
+    { label: "Overdue", value: formatMoney(stats?.overdue ?? 0, currency) },
     { label: "Paid (all time)", value: formatMoney(stats?.paidTotal ?? 0, currency) },
     { label: "Open jobs", value: String(stats?.openJobs ?? 0) },
     { label: "Invoiced jobs", value: String(stats?.invoicedJobs ?? 0) },
@@ -136,7 +120,7 @@ function Dashboard() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="font-semibold">Monthly revenue</h2>
-              <p className="text-xs text-muted-foreground">Paid invoices less credits, last 6 months</p>
+              <p className="text-xs text-muted-foreground">Paid and unpaid, net of credits · last 6 months</p>
             </div>
           </div>
           <div className="h-56">
@@ -146,7 +130,9 @@ function Dashboard() {
                 <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
                 <YAxis tickLine={false} axisLine={false} fontSize={12} tickFormatter={(v) => formatMoney(v, currency).replace(/\.00$/, "")} />
                 <Tooltip formatter={(v: number) => formatMoney(v, currency)} contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)" }} />
-                <Bar dataKey="net" name="Net revenue" fill="var(--color-foreground)" radius={[6, 6, 0, 0]} />
+                <Legend />
+                <Bar dataKey="paid" name="Paid earnings" fill="var(--color-payment-paid)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="unpaid" name="Unpaid invoices" fill="var(--color-payment-unpaid)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -167,7 +153,7 @@ function Dashboard() {
                     </div>
                     <div className="text-right shrink-0">
                       <div className="text-sm font-semibold">{formatMoney(iv.total, currency)}</div>
-                      <StatusBadge status={iv.status} />
+                      <StatusBadge status={invoiceStatus(iv)} />
                     </div>
                   </Link>
                 </li>

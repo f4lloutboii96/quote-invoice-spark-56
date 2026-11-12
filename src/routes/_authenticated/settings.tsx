@@ -13,7 +13,13 @@ import { CURRENCIES } from "@/lib/format";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
-export const Route = createFileRoute("/_authenticated/settings")({ component: SettingsPage });
+export const Route = createFileRoute("/_authenticated/settings")({
+  head: () => ({ meta: [
+    { title: "Account Settings · TradeLedger" }, { name: "description", content: "Manage personal and business settings." },
+    { property: "og:title", content: "Account Settings · TradeLedger" }, { property: "og:description", content: "Your TradeLedger account preferences." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }), component: SettingsPage,
+});
 
 function SettingsPage() {
   const { data: profile } = useProfile();

@@ -38,6 +38,8 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-payment-paid: var(--payment-paid);
+  --color-payment-unpaid: var(--payment-unpaid);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -78,6 +80,8 @@
   --chart-3: oklch(0.55 0 0);
   --chart-4: oklch(0.78 0.16 75);
   --chart-5: oklch(0.35 0 0);
+  --payment-paid: oklch(0 0 0);
+  --payment-unpaid: oklch(0.65 0 0);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.15 0 0);
   --sidebar-primary: oklch(0.15 0 0);

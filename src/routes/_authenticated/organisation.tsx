@@ -338,13 +338,13 @@ function OrgPermissions() {
                   )}
                 </td>
                 <td className="p-3 text-xs text-muted-foreground">
-                  {c === "credit_invoices" ? "Allowed (locked)" : "View + Edit (locked)"}
+                  {c === "credit_invoices" || c === "record_payments" ? "Allowed (locked)" : "View + Edit (locked)"}
                 </td>
                 {ASSIGNABLE_ROLES.map((r) => {
                   const row = permissions.find((p) => p.role === r && p.category === c);
                   return (
                     <td key={r} className="p-3">
-                      {c === "credit_invoices" ? (
+                      {c === "credit_invoices" || c === "record_payments" ? (
                         <label className="flex items-center gap-1.5 text-xs">
                           <Checkbox checked={!!row?.can_edit} onCheckedChange={(v) => toggle(r, c, "can_edit", !!v)} /> Allowed
                         </label>

@@ -9,7 +9,13 @@ import { toast } from "sonner";
 import { type AccountType } from "@/lib/credit";
 import { CustomerFormDialog, type CustomerFormValues } from "@/components/customer-form-dialog";
 
-export const Route = createFileRoute("/_authenticated/customers")({ component: CustomersPage });
+export const Route = createFileRoute("/_authenticated/customers")({
+  head: () => ({ meta: [
+    { title: "Customers · TradeLedger" }, { name: "description", content: "Manage your trade customers and accounts." },
+    { property: "og:title", content: "Customers · TradeLedger" }, { property: "og:description", content: "Your business customer directory." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }), component: CustomersPage,
+});
 
 interface Customer {
   id: string; name: string; company: string | null; email: string | null;

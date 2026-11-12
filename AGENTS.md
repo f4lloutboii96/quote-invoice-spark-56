@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Invoice payment recording uses the permission-checked `mark_invoice_paid` RPC and existing status/paid_date fields; immutable document content remains protected by the database trigger.
+- Use shared payment helpers for calculated overdue status and monthly paid/unpaid values; credits are recognised once on their own issue date against the linked invoice category.

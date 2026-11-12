@@ -22,6 +22,7 @@ function InvoiceDetail() {
   const { id } = Route.useParams();
   const { data, isLoading } = useQuery({
     queryKey: ["invoice", id],
+    refetchInterval: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.from("invoices").select("*").eq("id", id).maybeSingle();
       if (error) throw error;
@@ -49,6 +50,7 @@ function InvoiceDetail() {
     vat_total: Number(data.vat_total ?? 0),
     total: Number(data.total ?? 0),
     logo_version_id: (data as { logo_version_id?: string | null }).logo_version_id ?? null,
+    paid_date: data.paid_date,
   };
 
   return <DocumentView kind="invoice" doc={doc} />;

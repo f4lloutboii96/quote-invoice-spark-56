@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { outstandingAmount } from "@/lib/payments";
 
 export const PAYMENT_TERMS_OPTIONS = [
   "Due on Receipt",
@@ -23,7 +24,10 @@ export async function fetchOutstandingForCustomer(customerId: string, excludeInv
   if (excludeInvoiceId) query = query.neq("id", excludeInvoiceId);
   const { data, error } = await query;
   if (error) throw error;
-  return (data ?? []).reduce((sum, r) => sum + Number(r.total || 0), 0);
+  if (!data?.length) return 0;
+  const { data: credits, error: creditError } = await supabase.from("credit_notes").select("invoice_id,total").in("invoice_id", data.map(r => r.id));
+  if (creditError) throw creditError;
+  return data.reduce((sum, r) => sum + (r.status === "draft" ? Number(r.total) : outstandingAmount(r, (credits ?? []).filter(c => c.invoice_id === r.id).reduce((s,c) => s + Number(c.total), 0))), 0);
 }
 
 export interface CreditSummary {

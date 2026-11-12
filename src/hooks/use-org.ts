@@ -10,7 +10,8 @@ export type PermCategory =
   | "customers"
   | "jobs"
   | "work_lines"
-  | "credit_invoices";
+  | "credit_invoices"
+  | "record_payments";
 
 export const ROLE_LABEL: Record<OrgRole, string> = {
   business_owner: "Business Owner",
@@ -30,10 +31,12 @@ export const CATEGORY_LABEL: Record<PermCategory, string> = {
   jobs: "Jobs",
   work_lines: "Work lines",
   credit_invoices: "Credit invoices",
+  record_payments: "Record payments",
 };
 
 export const CATEGORY_DESCRIPTION: Partial<Record<PermCategory, string>> = {
   credit_invoices: "Allows the employee to create full or partial credits against generated invoices.",
+  record_payments: "Allows payment recording and payment date corrections without editing invoice content.",
 };
 
 export const CATEGORIES = Object.keys(CATEGORY_LABEL) as PermCategory[];
@@ -133,7 +136,7 @@ export function useOrg() {
   function can(category: PermCategory, edit = false) {
     if (!ctx?.membership) return false;
     if (isOwner) return true;
-    const row = ctx.permissions.find((p) => p.role === ctx.membership!.role && p.category === category);
+    const row = ctx.permissions.find((p) => p.role === ctx.membership?.role && p.category === category);
     if (!row) return false;
     return edit ? row.can_edit : row.can_view || row.can_edit;
   }

@@ -9,7 +9,13 @@ import { StatusBadge } from "@/components/status-badge";
 import { formatDate, formatMoney } from "@/lib/format";
 import { useProfile } from "@/hooks/use-profile";
 
-export const Route = createFileRoute("/_authenticated/quotes/")({ component: QuotesList });
+export const Route = createFileRoute("/_authenticated/quotes/")({
+  head: () => ({ meta: [
+    { title: "Pro-forma Invoices · TradeLedger" }, { name: "description", content: "Review your generated pro-forma invoices." },
+    { property: "og:title", content: "Pro-forma Invoices · TradeLedger" }, { property: "og:description", content: "Your organisation's pro-forma paperwork." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }), component: QuotesList,
+});
 
 function QuotesList() {
   const [q, setQ] = useState("");

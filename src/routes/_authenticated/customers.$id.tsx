@@ -7,8 +7,15 @@ import { summariseCredit, type AccountType } from "@/lib/credit";
 import { StatusBadge } from "@/components/status-badge";
 import { Mail, Phone, MapPin, ArrowLeft, CreditCard, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { invoiceStatus, outstandingAmount } from "@/lib/payments";
 
-export const Route = createFileRoute("/_authenticated/customers/$id")({ component: CustomerDetail });
+export const Route = createFileRoute("/_authenticated/customers/$id")({
+  head: () => ({ meta: [
+    { title: "Customer Account · TradeLedger" }, { name: "description", content: "Review customer details, credit balances and invoice history." },
+    { property: "og:title", content: "Customer Account · TradeLedger" }, { property: "og:description", content: "Customer balances and invoice history in TradeLedger." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }), component: CustomerDetail,
+});
 
 interface Customer {
   id: string; name: string; company: string | null; email: string | null;
@@ -45,11 +52,18 @@ function CustomerDetail() {
     },
   });
 
+  const { data: credits = [] } = useQuery({
+    queryKey: ["customer-credits", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("credit_notes").select("invoice_id,total").eq("customer_id", id);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
   if (!customer) return <div className="text-sm text-muted-foreground">Loading…</div>;
 
-  const outstanding = invoices
-    .filter((i) => ["draft", "sent", "overdue"].includes(i.status))
-    .reduce((s, i) => s + Number(i.total || 0), 0);
+  const outstanding = invoices.reduce((s, i) => s + (i.status === "draft" ? Number(i.total) : outstandingAmount(i, credits.filter(c => c.invoice_id === i.id).reduce((sum,c) => sum + Number(c.total), 0))), 0);
   const isCredit = customer.account_type === "credit";
   const credit = summariseCredit(customer.credit_limit, outstanding);
 
@@ -131,7 +145,7 @@ function CustomerDetail() {
             </div>
             <div className="text-right shrink-0">
               <div className="font-semibold">{formatMoney(iv.total, currency)}</div>
-              <StatusBadge status={iv.status} />
+              <StatusBadge status={invoiceStatus(iv)} />
             </div>
           </Link>
         ))}

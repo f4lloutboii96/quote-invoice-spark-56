@@ -8,8 +8,17 @@ import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/status-badge";
 import { formatDate, formatMoney } from "@/lib/format";
 import { useProfile } from "@/hooks/use-profile";
+import { invoiceStatus } from "@/lib/payments";
 
-export const Route = createFileRoute("/_authenticated/invoices/")({ component: InvoicesList });
+export const Route = createFileRoute("/_authenticated/invoices/")({
+  head: () => ({ meta: [
+    { title: "Invoice Payments · TradeLedger" },
+    { name: "description", content: "Track invoices, due dates and payments in TradeLedger." },
+    { property: "og:title", content: "Invoice Payments · TradeLedger" },
+    { property: "og:description", content: "Manage outstanding and paid invoices in TradeLedger." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }), component: InvoicesList,
+});
 
 function InvoicesList() {
   const [q, setQ] = useState("");
@@ -19,6 +28,7 @@ function InvoicesList() {
 
   const { data = [] } = useQuery({
     queryKey: ["invoices"],
+    refetchInterval: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("invoices")
@@ -67,7 +77,7 @@ function InvoicesList() {
               </div>
               <div className="text-right shrink-0">
                 <div className="font-semibold">{formatMoney(iv.total, currency)}</div>
-                <StatusBadge status={iv.status} />
+                <StatusBadge status={invoiceStatus(iv)} />
               </div>
             </Link>
           );
