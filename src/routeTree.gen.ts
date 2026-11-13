@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedBusinessLogoRouteImport } from './routes/_authenticated/business-logo'
 import { Route as AuthenticatedCustomersRouteImport } from './routes/_authenticated/customers'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedDocumentsRouteImport } from './routes/_authenticated/documents'
 import { Route as AuthenticatedOrganisationRouteImport } from './routes/_authenticated/organisation'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedCreditNotesIndexRouteImport } from './routes/_authenticated/credit-notes.index'
@@ -56,6 +57,11 @@ const AuthenticatedCustomersRoute = AuthenticatedCustomersRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDocumentsRoute = AuthenticatedDocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedOrganisationRoute =
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/business-logo': typeof AuthenticatedBusinessLogoRoute
   '/customers': typeof AuthenticatedCustomersRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/documents': typeof AuthenticatedDocumentsRoute
   '/organisation': typeof AuthenticatedOrganisationRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/credit-notes/$id': typeof AuthenticatedCreditNotesIdRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/business-logo': typeof AuthenticatedBusinessLogoRoute
   '/customers': typeof AuthenticatedCustomersRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/documents': typeof AuthenticatedDocumentsRoute
   '/organisation': typeof AuthenticatedOrganisationRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/credit-notes/$id': typeof AuthenticatedCreditNotesIdRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/_authenticated/business-logo': typeof AuthenticatedBusinessLogoRoute
   '/_authenticated/customers': typeof AuthenticatedCustomersRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/documents': typeof AuthenticatedDocumentsRoute
   '/_authenticated/organisation': typeof AuthenticatedOrganisationRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/credit-notes/$id': typeof AuthenticatedCreditNotesIdRoute
@@ -192,6 +201,7 @@ export interface FileRouteTypes {
     | '/business-logo'
     | '/customers'
     | '/dashboard'
+    | '/documents'
     | '/organisation'
     | '/settings'
     | '/credit-notes/$id'
@@ -211,6 +221,7 @@ export interface FileRouteTypes {
     | '/business-logo'
     | '/customers'
     | '/dashboard'
+    | '/documents'
     | '/organisation'
     | '/settings'
     | '/credit-notes/$id'
@@ -231,6 +242,7 @@ export interface FileRouteTypes {
     | '/_authenticated/business-logo'
     | '/_authenticated/customers'
     | '/_authenticated/dashboard'
+    | '/_authenticated/documents'
     | '/_authenticated/organisation'
     | '/_authenticated/settings'
     | '/_authenticated/credit-notes/$id'
@@ -293,6 +305,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/documents': {
+      id: '/_authenticated/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof AuthenticatedDocumentsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/organisation': {
@@ -400,6 +419,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBusinessLogoRoute: typeof AuthenticatedBusinessLogoRoute
   AuthenticatedCustomersRoute: typeof AuthenticatedCustomersRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDocumentsRoute: typeof AuthenticatedDocumentsRoute
   AuthenticatedOrganisationRoute: typeof AuthenticatedOrganisationRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedCreditNotesIdRoute: typeof AuthenticatedCreditNotesIdRoute
@@ -417,6 +437,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBusinessLogoRoute: AuthenticatedBusinessLogoRoute,
   AuthenticatedCustomersRoute: AuthenticatedCustomersRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDocumentsRoute: AuthenticatedDocumentsRoute,
   AuthenticatedOrganisationRoute: AuthenticatedOrganisationRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedCreditNotesIdRoute: AuthenticatedCreditNotesIdRoute,

@@ -11,3 +11,5 @@
 
 - Invoice payment recording uses the permission-checked `mark_invoice_paid` RPC and existing status/paid_date fields; immutable document content remains protected by the database trigger.
 - Use shared payment helpers for calculated overdue status and monthly paid/unpaid values; credits are recognised once on their own issue date against the linked invoice category.
+- The Documents register reads the existing three document tables with organisation-scoped paginated reads; credits resolve their job through the original invoice to preserve relationships without duplicate records.
+- Documents filtering and sorting share pure helpers with Excel export; export receives the entire visible result set and loads ExcelJS on demand to avoid loading it during ordinary navigation.

@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Users, Briefcase, FileText, Receipt, Settings, LogOut, Search, Menu, X, Building2, FileMinus2, Image as ImageIcon } from "lucide-react";
+import { LayoutDashboard, Users, Briefcase, FileText, Settings, LogOut, Search, Menu, X, Building2, Image as ImageIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -12,9 +12,7 @@ const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/jobs", label: "Jobs", icon: Briefcase },
   { to: "/customers", label: "Customers", icon: Users },
-  { to: "/quotes", label: "Pro-formas", icon: FileText },
-  { to: "/invoices", label: "Invoices", icon: Receipt },
-  { to: "/credit-notes", label: "Credit Notes", icon: FileMinus2 },
+  { to: "/documents", label: "Documents", icon: FileText },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -123,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background border-t grid grid-cols-6">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background border-t grid grid-cols-5">
         {NAV.map((n) => {
           const active = location.pathname.startsWith(n.to);
           return (
