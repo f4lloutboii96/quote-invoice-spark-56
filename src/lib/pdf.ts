@@ -3,6 +3,7 @@ import { formatDate, formatMoney } from "./format";
 import type { LineItem } from "./calc";
 import { lineTotals } from "./calc";
 import type { PreparedLogo } from "./org-logo";
+import { buildDocumentHeader, drawDocumentHeader, DOCUMENT_HEADER, formatPaymentTerms } from "./document-header";
 
 interface Profile {
   business_name?: string | null;
@@ -15,6 +16,8 @@ interface Profile {
   vat_registered?: boolean;
   currency?: string | null;
   logo_url?: string | null;
+  accepted_payment_methods?: string | null;
+  bank_details?: string | null;
 }
 
 interface Customer {
@@ -36,6 +39,8 @@ interface DocData {
   credit_type?: "Full Credit" | "Partial Credit" | null;
   number: string;
   issue_date: string;
+  generated_date?: string;
+  created_by?: string | null;
   end_date?: string | null;
   end_label?: string;
   line_items: LineItem[];
@@ -76,18 +81,13 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
     pdf.setTextColor(20);
   }
 
-  function drawBox(x: number, y: number, w: number, h: number) {
-    setBorder();
-    pdf.rect(x, y, w, h);
-  }
-
   const leftX = margin;
 
   // Fixed printed-form coordinates. These sections never move based on work-line count.
-  const headerY = margin;
-  const headerH = 36;
+  const headerY = margin + 8;
+  const headerH = DOCUMENT_HEADER.height;
   const infoY = headerY + headerH + gap;
-  const infoH = 34;
+  const infoH = 14;
   const tableY = infoY + infoH + gap;
   const tableH = 120;
   const tableBottomY = tableY + tableH;
@@ -104,16 +104,7 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
 
   const headingText = doc.kind === "Pro-forma Invoice"
     ? "PRO-FORMA INVOICE"
-    : doc.kind === "Invoice" ? "INVOICE" : doc.kind === "Credit" ? "CREDIT" : "QUOTE";
-  const docWord = doc.kind === "Quote" ? "Quote" : doc.kind === "Credit" ? "Credit" : "Invoice";
-
-  const headerLeftW = contentW * 0.55 - gap / 2;
-  const headerRightW = contentW * 0.45 - gap / 2;
-  const headerRightX = margin + headerLeftW + gap;
-  const infoLeftW = contentW * 0.58 - gap / 2;
-  const infoRightW = contentW * 0.42 - gap / 2;
-  const infoRightX = margin + infoLeftW + gap;
-
+    : doc.kind === "Invoice" ? "INVOICE" : doc.kind === "Credit" ? "CREDIT NOTE" : "QUOTE";
   const cols = {
     no: { x: margin, w: contentW * 0.07 },
     desc: { x: 0, w: contentW * 0.43 },
@@ -129,36 +120,7 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
   cols.total.x = cols.vat.x + cols.vat.w;
   const verticalLines = [cols.desc.x, cols.qty.x, cols.unit.x, cols.vat.x, cols.total.x];
 
-  const custLines: string[] = [];
-  if (customer) {
-    if (customer.company) custLines.push(customer.company);
-    if (customer.name) custLines.push(customer.name);
-    if (customer.address) {
-      String(customer.address).split(/\r?\n/).forEach((l) => l.trim() && custLines.push(l.trim()));
-    }
-    if (customer.phone) custLines.push(`Tel: ${customer.phone}`);
-    if (customer.email) custLines.push(customer.email);
-  } else {
-    custLines.push("—");
-  }
-
-  const acctType = customer?.account_type === "credit" ? "Trade Credit Account" : customer ? "Cash Account" : "—";
-  const payTerms = customer?.payment_terms != null ? `${customer.payment_terms} days` : "On receipt";
-  const acctCode = customer?.account_code || customer?.account_number || "—";
-
-  const invRows: [string, string][] = [
-    [`${docWord} Number`, doc.number || "—"],
-  ];
-  if (doc.job_number) invRows.push(["Job Number", doc.job_number]);
-  if (doc.kind === "Pro-forma Invoice") invRows.push(["Pro-forma Number", doc.number || "—"]);
-  if (doc.kind === "Credit") {
-    invRows.push(["Original Invoice", doc.original_ref || "—"]);
-    if (doc.credit_type) invRows.push(["Credit Type", doc.credit_type]);
-  } else {
-    invRows.push(["Purchase Order", "—"]);
-  }
-  invRows.push(["VAT Number", profile.vat_registered && profile.vat_number ? profile.vat_number : "—"]);
-  invRows.push(["Currency", currency]);
+  const payTerms = formatPaymentTerms(customer?.payment_terms);
 
   const vatMap = new Map<number, { net: number; vat: number }>();
   for (const line of doc.line_items) {
@@ -179,104 +141,28 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
     return `${clipped}…`;
   };
 
+  const headerScene = buildDocumentHeader(profile, customer, logo);
   const drawHeaderAndDetails = () => {
-    drawTitledBox(leftX, headerY, headerLeftW, headerH, "Business Details");
-    drawBox(headerRightX, headerY, headerRightW, headerH);
-
-    // Business details on the left, organisation logo centred on the right of the same box.
-    const boxPad = 3.5;
-    const contentTop = headerY + 5;
-    const contentH = headerH - 5;
-    let logoW = 0;
-    if (logo) {
-      const maxW = Math.min(logo.widthMm, headerLeftW * 0.4);
-      const maxH = contentH - boxPad * 2;
-      let w = maxW;
-      let h = w / (logo.aspect || 1);
-      if (h > maxH) { h = maxH; w = h * (logo.aspect || 1); }
-      const x = leftX + headerLeftW - boxPad - w;
-      const y = contentTop + (contentH - h) / 2;
-      try {
-        pdf.addImage(logo.dataUrl, "PNG", x, y, w, h, undefined, "FAST");
-        logoW = w + boxPad;
-      } catch { /* a broken logo must never break the document */ }
-    }
-
-    const fx = leftX + 3;
-    const fyTop = headerY + 9;
-    const textW = headerLeftW - (fx - leftX) - 4 - logoW;
-    pdf.setFont("helvetica", "bold").setFontSize(12.5).setTextColor(20);
-    pdf.text(clampText(profile.business_name || "Your Business", textW), fx, fyTop + 3.2);
-    pdf.setFont("helvetica", "normal").setFontSize(7.8).setTextColor(20);
-    const addressLines = profile.address
-      ? String(profile.address).split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-      : [];
-    const bizLines = [
-      ...addressLines,
-      profile.phone ? `Tel: ${profile.phone}` : null,
-      profile.email,
-      profile.website,
-    ].filter(Boolean).slice(0, 5) as string[];
-    bizLines.forEach((text, index) => {
-      pdf.text(clampText(String(text), textW), fx, fyTop + 7.6 + index * 3.4);
-    });
-
-    pdf.setFont("helvetica", "bold").setFontSize(headingText.length > 10 ? 17 : 24).setTextColor(20);
-    pdf.text(headingText, headerRightX + headerRightW - 3, headerY + 10, { align: "right" });
-    const metaRows: [string, string][] = [
-      [`${docWord} Number`, doc.number || "—"],
-      [`${docWord} Date`, formatDate(doc.issue_date)],
+    pdf.setFont("helvetica", "bold").setFontSize(14).setTextColor(20);
+    pdf.text(headingText, margin, margin + 5);
+    drawDocumentHeader(pdf, headerScene, margin, headerY);
+    setBorder();
+    pdf.rect(margin, infoY, contentW, infoH);
+    const fields = [
+      { label: "Job Number", value: doc.job_number },
+      { label: "Document Number", value: doc.number },
+      { label: "Generation Date", value: formatDate(doc.generated_date || doc.issue_date) },
+      { label: "Created By", value: doc.created_by },
     ];
-    if (doc.kind === "Credit" && doc.original_ref) metaRows.push(["Original Invoice", doc.original_ref]);
-    if (doc.end_date) metaRows.push([doc.end_label === "Expires" ? "Expiry Date" : "Due Date", formatDate(doc.end_date)]);
-    if (doc.job_number) metaRows.push(["Job Number", doc.job_number]);
-    const metaRight = headerRightX + headerRightW - 3;
-    let metaY = headerY + 17;
-    pdf.setFontSize(8.2);
-    metaRows.slice(0, 4).forEach(([label, value]) => {
-      pdf.setFont("helvetica", "bold").setTextColor(80);
-      pdf.text(label, headerRightX + 3, metaY);
-      pdf.setFont("helvetica", "normal").setTextColor(20);
-      pdf.text(String(value), metaRight, metaY, { align: "right" });
-      metaY += 4.1;
-    });
-
-    drawTitledBox(leftX, infoY, infoLeftW, infoH, "Bill To");
-    drawTitledBox(infoRightX, infoY, infoRightW, infoH, `${docWord} Details`);
-
-    const customerX = leftX + 3;
-    let customerY = infoY + 8.2;
-    pdf.setFont("helvetica", "bold").setFontSize(9.5).setTextColor(20);
-    pdf.text(clampText(custLines[0] || "—", infoLeftW - 6), customerX, customerY);
-    customerY += 3.7;
-    pdf.setFont("helvetica", "normal").setFontSize(7.8);
-    custLines.slice(1, 5).forEach((line) => {
-      pdf.text(clampText(line, infoLeftW - 6), customerX, customerY);
-      customerY += 3.2;
-    });
-    customerY = infoY + infoH - 9.8;
-    const customerRows: [string, string][] = [
-      ["Account Type", acctType],
-      ["Payment Terms", payTerms],
-      ["Account Code", acctCode],
-    ];
-    customerRows.forEach(([label, value]) => {
-      pdf.setFont("helvetica", "bold").setFontSize(7.4).setTextColor(80);
-      pdf.text(`${label}:`, customerX, customerY);
-      pdf.setFont("helvetica", "normal").setTextColor(20);
-      pdf.text(clampText(value, infoLeftW - 33), customerX + 26, customerY);
-      customerY += 3.4;
-    });
-
-    const detailsX = infoRightX + 3;
-    const detailsRight = infoRightX + infoRightW - 3;
-    let detailsY = infoY + 8.2;
-    invRows.slice(0, 6).forEach(([label, value]) => {
-      pdf.setFont("helvetica", "bold").setFontSize(7.8).setTextColor(80);
-      pdf.text(label, detailsX, detailsY);
-      pdf.setFont("helvetica", "normal").setTextColor(20);
-      pdf.text(String(value), detailsRight, detailsY, { align: "right" });
-      detailsY += 4;
+    const fieldW = contentW / fields.length;
+    fields.forEach((field, index) => {
+      const x = margin + index * fieldW;
+      if (index > 0) pdf.line(x, infoY, x, infoY + infoH);
+      if (!field.value) return;
+      pdf.setFont("helvetica", "bold").setFontSize(7).setTextColor(80);
+      pdf.text(field.label, x + 3, infoY + 4.2);
+      pdf.setFont("helvetica", "normal").setFontSize(9).setTextColor(20);
+      pdf.text(clampText(field.value, fieldW - 6), x + 3, infoY + 10);
     });
   };
 
@@ -384,12 +270,11 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
     pdf.setTextColor(20);
 
     drawTitledBox(leftX, paymentY, contentW, paymentH, "Payment Information");
-    const paymentRows: [string, string][] = [
-      ["Payment Terms", payTerms],
-      ["Payment Due Date", doc.kind !== "Quote" && doc.end_date ? formatDate(doc.end_date) : "—"],
-      ["Accepted Methods", "Bank Transfer, Card, Cash"],
-      ["Bank Details", "Available on request"],
-    ];
+    const paymentRows: [string, string][] = [];
+    if (doc.kind !== "Credit" && payTerms) paymentRows.push(["Payment Terms", payTerms]);
+    if (doc.end_date) paymentRows.push([doc.kind === "Quote" || doc.kind === "Pro-forma Invoice" ? "Valid Until" : "Due Date", formatDate(doc.end_date)]);
+    if (profile.accepted_payment_methods) paymentRows.push(["Accepted Methods", profile.accepted_payment_methods]);
+    if (profile.bank_details) paymentRows.push(["Bank Details", profile.bank_details]);
     pdf.setFontSize(7.9);
     paymentRows.forEach(([label, value], index) => {
       const col = index % 2;
@@ -403,7 +288,8 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
     });
 
     drawTitledBox(leftX, termsY, contentW, termsH, "Terms & Conditions");
-    const termsText = [doc.notes, doc.terms].filter((value) => value && value.trim()).join("\n").trim()
+    const creditReference = doc.kind === "Credit" && doc.original_ref ? `Original Invoice: ${doc.original_ref}${doc.credit_type ? ` · ${doc.credit_type}` : ""}` : null;
+    const termsText = [creditReference, doc.notes, doc.terms].filter((value) => value && value.trim()).join("\n").trim()
       || (doc.kind === "Credit"
         ? "This credit note has been raised against the original invoice shown above. The original invoice remains a permanent record and is unchanged."
         : "All goods and services remain subject to the agreed payment terms. Please quote the invoice number with payment.");
@@ -437,7 +323,7 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
     }
     pdf.setFont("helvetica", "normal").setFontSize(7).setTextColor(120);
     pdf.text(
-      `${profile.business_name || ""}  ·  ${doc.kind} ${doc.number}${doc.job_number ? "  ·  Job " + doc.job_number : ""}`,
+      profile.business_name || "",
       margin,
       pageH - 4,
     );

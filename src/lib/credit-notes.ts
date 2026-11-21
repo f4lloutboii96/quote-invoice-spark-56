@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { LineItem } from "./calc";
 import { generateDocumentPdf } from "./pdf";
+import { fetchDocumentPrintContext } from "./document-print-context";
 import { fetchLogoConfigByVersion, prepareLogoForPdf } from "./org-logo";
 
 export interface CreditNote {
@@ -119,14 +120,12 @@ export async function createInvoiceCredit(
 
 /** Produce the CREDIT PDF using the shared document layout. */
 export async function generateCreditPdf(note: CreditNote, invoiceNumber: string | null) {
-  const [{ data: org }, custRes] = await Promise.all([
-    supabase.from("organisations").select("*").limit(1).maybeSingle(),
+  const [context, custRes] = await Promise.all([
+    fetchDocumentPrintContext("credit_notes", note.number),
     note.customer_id
       ? supabase.from("customers").select("*").eq("id", note.customer_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
-  const o = (org as Record<string, unknown> | null) ?? {};
-  const business = { ...o, business_name: o.name };
   const logo = await prepareLogoForPdf(await fetchLogoConfigByVersion(note.logo_version_id));
 
   await generateDocumentPdf(
@@ -134,6 +133,9 @@ export async function generateCreditPdf(note: CreditNote, invoiceNumber: string 
       logo,
       kind: "Credit",
       number: note.number,
+      job_number: context.job_number,
+      generated_date: context.generated_date,
+      created_by: context.created_by,
       issue_date: note.issue_date ?? note.created_at,
       end_date: null,
       original_ref: invoiceNumber,
@@ -146,7 +148,7 @@ export async function generateCreditPdf(note: CreditNote, invoiceNumber: string 
       notes: note.reason,
       terms: null,
     },
-    business as never,
+    context.business,
     (custRes.data as never) ?? null,
   );
 }

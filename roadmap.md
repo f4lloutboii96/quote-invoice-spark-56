@@ -14,3 +14,8 @@
 - [x] Move existing logo controls into the fifth Organisation tab and remove standalone navigation.
 - [x] Preserve owner-only management, stored logos, and legacy links.
 - [x] Verify signed-in existing logo, rotation preview, legacy redirect, five tabs, and desktop/mobile layout without changing stored data.
+
+# Generated document layout
+- [ ] Share the three-column header and proportional logo sizing between PDFs and Logo preview.
+- [ ] Add a single document information strip with saved creator attribution; retain fixed work table and financial panels.
+- [ ] Verify invoice, pro-forma and credit downloads, live preview, and unchanged calculations.

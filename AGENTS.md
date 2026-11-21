@@ -15,3 +15,5 @@
 - Documents filtering and sorting share pure helpers with Excel export; export receives the entire visible result set and loads ExcelJS on demand to avoid loading it during ordinary navigation.
 
 - Organisation logo management lives in one shared component mounted in the Organisation Logo tab; the legacy logo URL redirects there to preserve existing links without duplicating controls.
+- PDF headers and the Logo tab preview consume the same millimetre-based drawing scene, so text wrapping, box proportions and image fitting stay identical.
+- Printed creator attribution and business identity come from the saved document's user and organisation, never the person downloading it, to preserve authorship and scope.

@@ -11,6 +11,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { DocumentHeaderPreview } from "@/components/document-header-preview";
 import { useOrg, useInvalidateOrg } from "@/hooks/use-org";
 import {
   LOGO_DEFAULT_WIDTH_MM, LOGO_MAX_WIDTH_MM, LOGO_MIN_WIDTH_MM, LOGO_MIME_TYPES,
@@ -199,9 +200,7 @@ export function OrganisationLogo() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-semibold">Logo</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Appears on the right of the Business Details box on invoices, pro-formas and credits.
-          </p>
+
         </div>
         <div className="flex gap-2">
           <input
@@ -296,29 +295,6 @@ export function OrganisationLogo() {
                 <Switch checked={greyscale} onCheckedChange={setGreyscale} />
               </div>
 
-              <div className="space-y-2">
-                <Label>How it will print</Label>
-                <div className="rounded-lg border">
-                  <div className="bg-muted px-2 py-1 text-[10px] font-bold tracking-widest border-b">BUSINESS DETAILS</div>
-                  <div className="flex items-center justify-between gap-4 p-3 min-h-24">
-                    <div className="text-xs leading-relaxed">
-                      <div className="font-bold text-sm">{org.name || "Your Business"}</div>
-                      <div className="text-muted-foreground whitespace-pre-line">{org.address || "Address"}</div>
-                      {org.phone && <div className="text-muted-foreground">Tel: {org.phone}</div>}
-                      {org.email && <div className="text-muted-foreground">{org.email}</div>}
-                    </div>
-                    {preview && (
-                      <img
-                        src={preview.dataUrl}
-                        alt="Logo preview"
-                        style={{ width: `${preview.widthMm * 2.2}px` }}
-                        className="object-contain shrink-0"
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
-
               <Button onClick={save} disabled={busy} className="w-full">
                 {busy ? "Saving…" : "Save logo settings"}
               </Button>
@@ -326,6 +302,13 @@ export function OrganisationLogo() {
           </section>
         </div>
       )}
+
+      <section className="space-y-3">
+        <Label>How it will appear on the invoice</Label>
+        <div className="p-1">
+          <DocumentHeaderPreview business={{ ...org, name: org?.name ?? "", business_name: org?.name ?? "" }} logo={preview} />
+        </div>
+      </section>
 
       <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent>

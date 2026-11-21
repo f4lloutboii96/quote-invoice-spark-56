@@ -101,3 +101,8 @@
   }
   h1,h2,h3,h4 { letter-spacing: -0.02em; }
 }
+
+.document-header-preview { background: var(--background); font-family: Arial, Helvetica, sans-serif; }
+.document-header-preview rect, .document-header-preview line { stroke: var(--foreground); stroke-width: 0.25; }
+.document-header-preview .document-header-shade { fill: var(--muted); stroke: none; }
+.document-header-preview text { fill: var(--foreground); stroke: none; }

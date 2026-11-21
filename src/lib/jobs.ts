@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { LineItem } from "./calc";
 import { documentTotals } from "./calc";
 import { generateDocumentPdf } from "./pdf";
+import { fetchDocumentPrintContext } from "./document-print-context";
 import { fetchActiveLogoConfig, fetchLogoConfigByVersion, prepareLogoForPdf } from "./org-logo";
 import { fetchOutstandingForCustomer, CREDIT_EXCEEDED_MESSAGE } from "./credit";
 
@@ -51,14 +52,6 @@ async function nextDocNumber(_userId: string, kind: "quote" | "invoice") {
   return data as unknown as string;
 }
 
-/** Business details shown on documents come from the organisation. */
-async function documentBusiness(): Promise<Record<string, unknown>> {
-  const { data } = await supabase.from("organisations").select("*").limit(1).maybeSingle();
-  const org = data as Record<string, unknown> | null;
-  if (!org) return {};
-  return { ...org, business_name: org.name };
-}
-
 export async function saveJob(job: JobRow): Promise<JobRow> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not signed in");
@@ -91,6 +84,7 @@ export async function generateJobDocument(
   kind: "quote" | "invoice",
 ): Promise<{ job: JobRow; documentNumber: string }> {
   const saved = await saveJob(job);
+  if (!saved.id) throw new Error("The job could not be saved.");
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not signed in");
   if (uninvoicedLines(saved.line_items).length === 0) {
@@ -124,7 +118,7 @@ export async function generateJobDocument(
       user_id: u.user.id,
       number: docNumber,
       customer_id: saved.customer_id,
-      job_id: saved.id!,
+      job_id: saved.id,
       status: "draft",
       issue_date: today,
       expiry_date: endDate,
@@ -139,7 +133,7 @@ export async function generateJobDocument(
     if (error) throw error;
   } else {
     if (customer && (customer.account_type as string) === "credit") {
-      const outstanding = await fetchOutstandingForCustomer(saved.customer_id!);
+      const outstanding = await fetchOutstandingForCustomer(saved.customer_id ?? "");
       const limit = Number((customer.credit_limit as number) || 0);
       if (outstanding + Number(totals.total || 0) > limit) {
         throw new Error(CREDIT_EXCEEDED_MESSAGE);
@@ -149,7 +143,7 @@ export async function generateJobDocument(
     // Atomic: the database picks the uninvoiced lines, creates the invoice,
     // locks those lines and updates the job status in one transaction.
     const { data, error } = await supabase.rpc("generate_job_invoice", {
-      p_job_id: saved.id!,
+      p_job_id: saved.id,
       p_issue_date: today,
       p_due_date: endDate,
       p_terms: terms,
@@ -177,7 +171,7 @@ export async function generateJobDocument(
     result = { ...saved, line_items: res.job_line_items ?? saved.line_items, status: res.job_status ?? "invoiced" };
   }
 
-  const business = await documentBusiness();
+  const context = await fetchDocumentPrintContext(kind === "quote" ? "quotes" : "invoices", docNumber);
 
   const logo = await prepareLogoForPdf(await fetchActiveLogoConfig());
 
@@ -186,7 +180,9 @@ export async function generateJobDocument(
       logo,
       kind: kind === "quote" ? "Pro-forma Invoice" : "Invoice",
       number: docNumber,
-      job_number: saved.number,
+      job_number: context.job_number,
+      generated_date: context.generated_date,
+      created_by: context.created_by,
       issue_date: today,
       end_date: endDate,
       end_label: kind === "quote" ? "Valid Until" : "Due",
@@ -198,7 +194,7 @@ export async function generateJobDocument(
       notes: saved.notes,
       terms,
     },
-    business,
+    context.business,
     customer as never,
   );
 
@@ -276,8 +272,8 @@ export async function fetchJobDocuments(jobId: string): Promise<JobDocument[]> {
 export async function regenerateDocumentPdf(doc: JobDocument, jobNumber: string | null) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Not signed in");
-  const [business, custRes] = await Promise.all([
-    documentBusiness(),
+  const [context, custRes] = await Promise.all([
+    fetchDocumentPrintContext(doc.kind === "Invoice" ? "invoices" : "quotes", doc.number),
     doc.customer_id
       ? supabase.from("customers").select("*").eq("id", doc.customer_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -289,7 +285,9 @@ export async function regenerateDocumentPdf(doc: JobDocument, jobNumber: string 
       logo,
       kind: doc.kind,
       number: doc.number,
-      job_number: jobNumber,
+      job_number: context.job_number ?? jobNumber,
+      generated_date: context.generated_date,
+      created_by: context.created_by,
       issue_date: doc.issue_date,
       end_date: doc.end_date,
       end_label: doc.kind === "Pro-forma Invoice" ? "Valid Until" : "Due",
@@ -301,7 +299,7 @@ export async function regenerateDocumentPdf(doc: JobDocument, jobNumber: string 
       notes: doc.notes,
       terms: doc.terms,
     },
-    business,
+    context.business,
     (custRes.data as never) ?? null,
   );
 }
