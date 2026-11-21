@@ -10,21 +10,26 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { OrganisationLogo } from "@/components/organisation-logo";
 import { CURRENCIES } from "@/lib/format";
 import { toast } from "sonner";
 import {
   ASSIGNABLE_ROLES, CATEGORIES, CATEGORY_LABEL, CATEGORY_DESCRIPTION, ROLE_LABEL, formatUserNumber, errorMessage,
   useInvalidateOrg, useOrg, useOrgMembers, type OrgRole, type PermCategory,
 } from "@/hooks/use-org";
-import { Building2, KeyRound, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { Building2, KeyRound, RefreshCw, ShieldCheck, Users, Image as ImageIcon } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/organisation")({
+  validateSearch: (search: Record<string, unknown>): { tab?: "details" | "users" | "perms" | "codes" | "logo" } => {
+    const tab = search["tab"];
+    return tab === "details" || tab === "users" || tab === "perms" || tab === "codes" || tab === "logo" ? { tab } : {};
+  },
   head: () => ({
     meta: [
       { title: "Organisation Management · TradeLedger" },
-      { name: "description", content: "Manage your organisation details, team members, roles, permissions and join codes." },
+      { name: "description", content: "Manage your organisation details, team members, roles, permissions, join codes and logo." },
       { property: "og:title", content: "Organisation Management · TradeLedger" },
-      { property: "og:description", content: "Manage organisation details, users, roles and join codes in TradeLedger." },
+      { property: "og:description", content: "Manage organisation details, users, roles, join codes and logo in TradeLedger." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -33,6 +38,8 @@ export const Route = createFileRoute("/_authenticated/organisation")({
 });
 
 function OrganisationPage() {
+  const { tab } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { org, membership, isOwner, can, isLoading, error, refetch } = useOrg();
   const invalidate = useInvalidateOrg();
 
@@ -51,18 +58,24 @@ function OrganisationPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="details">
+      <Tabs value={tab ?? "details"} onValueChange={(value) => {
+        if (value === "details" || value === "users" || value === "perms" || value === "codes" || value === "logo") {
+          void navigate({ search: { tab: value }, replace: true });
+        }
+      }}>
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="details"><Building2 className="h-4 w-4 mr-1.5" />Details</TabsTrigger>
           <TabsTrigger value="users"><Users className="h-4 w-4 mr-1.5" />Users</TabsTrigger>
           {isOwner && <TabsTrigger value="perms"><ShieldCheck className="h-4 w-4 mr-1.5" />Roles &amp; permissions</TabsTrigger>}
           {can("join_codes") && <TabsTrigger value="codes"><KeyRound className="h-4 w-4 mr-1.5" />Join codes</TabsTrigger>}
+          {isOwner && <TabsTrigger value="logo"><ImageIcon className="h-4 w-4 mr-1.5" />Logo</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="details" className="mt-5"><OrgDetails /></TabsContent>
         <TabsContent value="users" className="mt-5"><OrgUsers /></TabsContent>
         {isOwner && <TabsContent value="perms" className="mt-5"><OrgPermissions /></TabsContent>}
         {can("join_codes") && <TabsContent value="codes" className="mt-5"><JoinCodes /></TabsContent>}
+        {isOwner && <TabsContent value="logo" className="mt-5"><OrganisationLogo /></TabsContent>}
       </Tabs>
     </div>
   );

@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Users, Briefcase, FileText, Settings, LogOut, Search, Menu, X, Building2, Image as ImageIcon } from "lucide-react";
+import { LayoutDashboard, Users, Briefcase, FileText, Settings, LogOut, Search, Menu, X, Building2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -17,16 +17,14 @@ const NAV = [
 ] as const;
 
 const ORG_NAV = { to: "/organisation", label: "Organisation", icon: Building2 } as const;
-const LOGO_NAV = { to: "/business-logo", label: "Business Logo", icon: ImageIcon } as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: profile } = useProfile();
-  const { org, membership, can, isOwner } = useOrg();
+  const { org, membership, can } = useOrg();
   const showOrg = !membership || can("organisation_details") || can("user_management") || can("join_codes");
   const navItems = [
     ...NAV,
     ...(showOrg ? [ORG_NAV] : []),
-    ...(isOwner ? [LOGO_NAV] : []),
   ];
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);

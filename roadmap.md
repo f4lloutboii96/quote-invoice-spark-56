@@ -10,3 +10,7 @@
 - [x] Consolidate navigation into Documents while preserving existing document URLs and workflows.
 - [x] Add organisation-scoped register, search, sortable columns, type/date filters, and Excel export.
 - [x] Verify 23 tests, nine real organisation documents, all three existing document views, combined filters, genuine filtered Excel download, and desktop/mobile presentation.
+# Organisation Logo tab
+- [x] Move existing logo controls into the fifth Organisation tab and remove standalone navigation.
+- [x] Preserve owner-only management, stored logos, and legacy links.
+- [x] Verify signed-in existing logo, rotation preview, legacy redirect, five tabs, and desktop/mobile layout without changing stored data.

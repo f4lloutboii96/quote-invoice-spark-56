@@ -133,7 +133,7 @@ function SettingsPage() {
                 The logo, its crop, size and colour are managed by the Business Owner.
                 {isOwner && (
                   <div className="mt-2">
-                    <Button asChild variant="outline" size="sm"><Link to="/business-logo">Manage business logo</Link></Button>
+                    <Button asChild variant="outline" size="sm"><Link to="/organisation" search={{ tab: "logo" }}>Manage business logo</Link></Button>
                   </div>
                 )}
               </div>
