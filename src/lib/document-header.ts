@@ -78,7 +78,7 @@ export function drawDocumentHeader(pdf: jsPDF, scene: HeaderScene, x: number, y:
   for (const box of scene.boxes) {
     pdf.setDrawColor(20).setLineWidth(0.25);
     if (box.width === DOCUMENT_HEADER.sideWidth) {
-      pdf.setFillColor(238).rect(x + box.x, y, box.width, 5, "F");
+      pdf.setFillColor(238, 238, 238).rect(x + box.x, y, box.width, 5, "F");
       pdf.line(x + box.x, y + 5, x + box.x + box.width, y + 5);
     }
     pdf.rect(x + box.x, y, box.width, DOCUMENT_HEADER.height);

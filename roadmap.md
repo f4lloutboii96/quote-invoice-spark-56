@@ -16,6 +16,6 @@
 - [x] Verify signed-in existing logo, rotation preview, legacy redirect, five tabs, and desktop/mobile layout without changing stored data.
 
 # Generated document layout
-- [ ] Share the three-column header and proportional logo sizing between PDFs and Logo preview.
-- [ ] Add a single document information strip with saved creator attribution; retain fixed work table and financial panels.
-- [ ] Verify invoice, pro-forma and credit downloads, live preview, and unchanged calculations.
+- [x] Share the three-column header and proportional logo sizing between PDFs and Logo preview.
+- [x] Add a single document information strip with saved creator attribution; retain fixed work table and financial panels.
+- [x] Verify signed-in invoice, pro-forma and credit downloads, live rotation preview, mobile layout, and 25 calculation/register tests without changing saved data.

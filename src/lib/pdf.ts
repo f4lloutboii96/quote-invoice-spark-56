@@ -289,7 +289,10 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
 
     drawTitledBox(leftX, termsY, contentW, termsH, "Terms & Conditions");
     const creditReference = doc.kind === "Credit" && doc.original_ref ? `Original Invoice: ${doc.original_ref}${doc.credit_type ? ` · ${doc.credit_type}` : ""}` : null;
-    const termsText = [creditReference, doc.notes, doc.terms].filter((value) => value && value.trim()).join("\n").trim()
+    // The standard generated payment sentence is already represented in Payment Information.
+    const standardPayment = doc.terms?.trim().match(/^Payment due within (\d+) days of invoice date\.$/i);
+    const terms = standardPayment && payTerms === `${standardPayment[1]} days` ? null : doc.terms;
+    const termsText = [creditReference, doc.notes, terms].filter((value) => value && value.trim()).join("\n").trim()
       || (doc.kind === "Credit"
         ? "This credit note has been raised against the original invoice shown above. The original invoice remains a permanent record and is unchanged."
         : "All goods and services remain subject to the agreed payment terms. Please quote the invoice number with payment.");
