@@ -17,3 +17,5 @@
 - Organisation logo management lives in one shared component mounted in the Organisation Logo tab; the legacy logo URL redirects there to preserve existing links without duplicating controls.
 - PDF headers and the Logo tab preview consume the same millimetre-based drawing scene, so text wrapping, box proportions and image fitting stay identical.
 - Printed creator attribution and business identity come from the saved document's user and organisation, never the person downloading it, to preserve authorship and scope.
+- Customer order references are captured by an insert trigger on each document and read from that snapshot for printing, so later job edits never rewrite historical references.
+- Customer-facing document terms use the shared document-information helper and explicitly named credit reasons, never generic document notes, to prevent legacy internal notes from leaking.

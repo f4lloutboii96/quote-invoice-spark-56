@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           created_at: string
           customer_id: string | null
+          customer_order_number: string | null
           discount_total: number
           id: string
           invoice_id: string
@@ -37,6 +38,7 @@ export type Database = {
         Insert: {
           created_at?: string
           customer_id?: string | null
+          customer_order_number?: string | null
           discount_total?: number
           id?: string
           invoice_id: string
@@ -56,6 +58,7 @@ export type Database = {
         Update: {
           created_at?: string
           customer_id?: string | null
+          customer_order_number?: string | null
           discount_total?: number
           id?: string
           invoice_id?: string
@@ -169,6 +172,7 @@ export type Database = {
         Row: {
           created_at: string
           customer_id: string | null
+          customer_order_number: string | null
           discount_total: number
           due_date: string | null
           finalised_at: string | null
@@ -193,6 +197,7 @@ export type Database = {
         Insert: {
           created_at?: string
           customer_id?: string | null
+          customer_order_number?: string | null
           discount_total?: number
           due_date?: string | null
           finalised_at?: string | null
@@ -217,6 +222,7 @@ export type Database = {
         Update: {
           created_at?: string
           customer_id?: string | null
+          customer_order_number?: string | null
           discount_total?: number
           due_date?: string | null
           finalised_at?: string | null
@@ -280,6 +286,7 @@ export type Database = {
         Row: {
           created_at: string
           customer_id: string | null
+          customer_order_number: string | null
           description: string | null
           id: string
           line_items: Json
@@ -296,6 +303,7 @@ export type Database = {
         Insert: {
           created_at?: string
           customer_id?: string | null
+          customer_order_number?: string | null
           description?: string | null
           id?: string
           line_items?: Json
@@ -312,6 +320,7 @@ export type Database = {
         Update: {
           created_at?: string
           customer_id?: string | null
+          customer_order_number?: string | null
           description?: string | null
           id?: string
           line_items?: Json
@@ -671,6 +680,7 @@ export type Database = {
         Row: {
           created_at: string
           customer_id: string | null
+          customer_order_number: string | null
           discount_total: number
           expiry_date: string | null
           finalised_at: string | null
@@ -693,6 +703,7 @@ export type Database = {
         Insert: {
           created_at?: string
           customer_id?: string | null
+          customer_order_number?: string | null
           discount_total?: number
           expiry_date?: string | null
           finalised_at?: string | null
@@ -715,6 +726,7 @@ export type Database = {
         Update: {
           created_at?: string
           customer_id?: string | null
+          customer_order_number?: string | null
           discount_total?: number
           expiry_date?: string | null
           finalised_at?: string | null

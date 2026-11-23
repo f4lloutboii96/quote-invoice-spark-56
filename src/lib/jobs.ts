@@ -16,6 +16,7 @@ export interface JobRow {
   description: string | null;
   site_address: string | null;
   scheduled_date: string | null;
+  customer_order_number?: string | null;
   status: JobStatus;
   notes: string | null;
   line_items: LineItem[];
@@ -65,6 +66,7 @@ export async function saveJob(job: JobRow): Promise<JobRow> {
     description: job.description,
     site_address: job.site_address,
     scheduled_date: job.scheduled_date,
+    customer_order_number: job.customer_order_number?.trim() || null,
     status,
     notes: job.notes,
     line_items: job.line_items as unknown as never,
@@ -123,7 +125,7 @@ export async function generateJobDocument(
       issue_date: today,
       expiry_date: endDate,
       line_items: docLines as unknown as never,
-      notes: saved.notes,
+      notes: null,
       terms,
       subtotal: totals.subtotal,
       discount_total: totals.discount_total,
@@ -147,7 +149,7 @@ export async function generateJobDocument(
       p_issue_date: today,
       p_due_date: endDate,
       p_terms: terms,
-      p_notes: saved.notes ?? "",
+      p_notes: "",
     });
     if (error) throw new Error(error.message);
     const res = data as unknown as {
@@ -181,6 +183,7 @@ export async function generateJobDocument(
       kind: kind === "quote" ? "Pro-forma Invoice" : "Invoice",
       number: docNumber,
       job_number: context.job_number,
+      customer_order_number: context.customer_order_number,
       generated_date: context.generated_date,
       created_by: context.created_by,
       issue_date: today,
@@ -191,7 +194,6 @@ export async function generateJobDocument(
       discount_total: totals.discount_total,
       vat_total: totals.vat_total,
       total: totals.total,
-      notes: saved.notes,
       terms,
     },
     context.business,
@@ -286,6 +288,7 @@ export async function regenerateDocumentPdf(doc: JobDocument, jobNumber: string 
       kind: doc.kind,
       number: doc.number,
       job_number: context.job_number ?? jobNumber,
+      customer_order_number: context.customer_order_number,
       generated_date: context.generated_date,
       created_by: context.created_by,
       issue_date: doc.issue_date,
@@ -296,7 +299,6 @@ export async function regenerateDocumentPdf(doc: JobDocument, jobNumber: string 
       discount_total: doc.discount_total,
       vat_total: doc.vat_total,
       total: doc.total,
-      notes: doc.notes,
       terms: doc.terms,
     },
     context.business,

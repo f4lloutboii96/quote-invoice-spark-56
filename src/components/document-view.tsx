@@ -172,10 +172,6 @@ export function DocumentView({ kind, doc }: { kind: DocKind; doc: DocumentRecord
         </section>
         <section className="p-4 rounded-2xl border bg-card space-y-3">
           <div>
-            <div className="text-xs uppercase tracking-widest text-muted-foreground">Notes</div>
-            <p className="text-sm whitespace-pre-line">{doc.notes || "—"}</p>
-          </div>
-          <div>
             <div className="text-xs uppercase tracking-widest text-muted-foreground">Terms</div>
             <p className="text-sm whitespace-pre-line">{doc.terms || "—"}</p>
           </div>

@@ -24,5 +24,6 @@ export async function fetchDocumentPrintContext(table: "invoices" | "quotes" | "
     generated_date: "finalised_at" in document ? document.finalised_at || document.created_at : document.created_at,
     created_by: memberResult.data ? String(memberResult.data.user_number).padStart(4, "0") : null,
     job_number: job?.data?.number ?? null,
+    customer_order_number: document.customer_order_number,
   };
 }

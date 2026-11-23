@@ -4,6 +4,7 @@ import type { LineItem } from "./calc";
 import { lineTotals } from "./calc";
 import type { PreparedLogo } from "./org-logo";
 import { buildDocumentHeader, drawDocumentHeader, DOCUMENT_HEADER, formatPaymentTerms } from "./document-header";
+import { documentInformationFields, customerFacingTerms } from "./document-information";
 
 interface Profile {
   business_name?: string | null;
@@ -48,11 +49,12 @@ interface DocData {
   discount_total: number;
   vat_total: number;
   total: number;
-  notes?: string | null;
+  credit_reason?: string | null;
   terms?: string | null;
   status?: string;
   quote_ref?: string | null;
   job_number?: string | null;
+  customer_order_number?: string | null;
   /** Prepared organisation logo, shared by invoices, pro-formas and credits. */
   logo?: PreparedLogo | null;
 }
@@ -148,21 +150,26 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
     drawDocumentHeader(pdf, headerScene, margin, headerY);
     setBorder();
     pdf.rect(margin, infoY, contentW, infoH);
-    const fields = [
-      { label: "Job Number", value: doc.job_number },
-      { label: "Document Number", value: doc.number },
-      { label: "Generation Date", value: formatDate(doc.generated_date || doc.issue_date) },
-      { label: "Created By", value: doc.created_by },
-    ];
-    const fieldW = contentW / fields.length;
+    const fields = documentInformationFields(doc);
+    const weight = fields.reduce((sum, field) => sum + field.weight, 0);
+    let offset = 0;
     fields.forEach((field, index) => {
-      const x = margin + index * fieldW;
+      const fieldW = contentW * field.weight / weight;
+      const x = margin + offset;
+      offset += fieldW;
       if (index > 0) pdf.line(x, infoY, x, infoY + infoH);
       if (!field.value) return;
       pdf.setFont("helvetica", "bold").setFontSize(7).setTextColor(80);
       pdf.text(field.label, x + 3, infoY + 4.2);
       pdf.setFont("helvetica", "normal").setFontSize(9).setTextColor(20);
-      pdf.text(clampText(field.value, fieldW - 6), x + 3, infoY + 10);
+      let size = 9;
+      let lines = pdf.splitTextToSize(field.value, fieldW - 6) as string[];
+      while (lines.length > 2 && size > 6) {
+        size -= 0.25;
+        pdf.setFontSize(size);
+        lines = pdf.splitTextToSize(field.value, fieldW - 6) as string[];
+      }
+      pdf.text(lines.slice(0, 2).map(line => clampText(line, fieldW - 6)), x + 3, infoY + (lines.length > 1 ? 8 : 10), { lineHeightFactor: 1.05 });
     });
   };
 
@@ -289,10 +296,7 @@ export async function generateDocumentPdf(doc: DocData, profile: Profile, custom
 
     drawTitledBox(leftX, termsY, contentW, termsH, "Terms & Conditions");
     const creditReference = doc.kind === "Credit" && doc.original_ref ? `Original Invoice: ${doc.original_ref}${doc.credit_type ? ` · ${doc.credit_type}` : ""}` : null;
-    // The standard generated payment sentence is already represented in Payment Information.
-    const standardPayment = doc.terms?.trim().match(/^Payment due within (\d+) days of invoice date\.$/i);
-    const terms = standardPayment && payTerms === `${standardPayment[1]} days` ? null : doc.terms;
-    const termsText = [creditReference, doc.notes, terms].filter((value) => value && value.trim()).join("\n").trim()
+    const termsText = [creditReference, customerFacingTerms(doc, payTerms)].filter(Boolean).join("\n").trim()
       || (doc.kind === "Credit"
         ? "This credit note has been raised against the original invoice shown above. The original invoice remains a permanent record and is unchanged."
         : "All goods and services remain subject to the agreed payment terms. Please quote the invoice number with payment.");

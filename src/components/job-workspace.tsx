@@ -14,6 +14,7 @@ import { LineItemsEditor } from "@/components/line-items-editor";
 import { documentTotals } from "@/lib/calc";
 import { formatMoney, formatDate } from "@/lib/format";
 import { useProfile } from "@/hooks/use-profile";
+import { useOrg } from "@/hooks/use-org";
 import {
   fetchJobDocuments,
   generateJobDocument,
@@ -35,6 +36,7 @@ function emptyJob(): JobRow {
     description: "",
     site_address: "",
     scheduled_date: null,
+    customer_order_number: null,
     status: "open",
     notes: "",
     line_items: [],
@@ -45,6 +47,7 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: profile } = useProfile();
+  const { can } = useOrg();
   const currency = profile?.currency ?? "GBP";
   const [job, setJob] = useState<JobRow>(initial ?? emptyJob());
   const [busy, setBusy] = useState<null | "save" | "proforma" | "invoice">(null);
@@ -65,7 +68,7 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
 
   const docsQuery = useQuery({
     queryKey: ["job-docs", job.id],
-    queryFn: () => fetchJobDocuments(job.id!),
+    queryFn: () => job.id ? fetchJobDocuments(job.id) : Promise.resolve([]),
     enabled: !!job.id,
   });
 
@@ -170,6 +173,10 @@ export function JobWorkspace({ initial }: { initial?: JobRow }) {
                 <CustomerPicker value={job.customer_id} onChange={(v) => setJob({ ...job, customer_id: v })} />
               </div>
               <div className="min-w-0 space-y-2">
+                <Label htmlFor="customer-order-number">Customer Order Number</Label>
+                <Input id="customer-order-number" value={job.customer_order_number ?? ""} disabled={!can("jobs", true)} onChange={(e) => setJob({ ...job, customer_order_number: e.target.value || null })} />
+              </div>
+              <div className="min-w-0 space-y-2">
                 <Label>Scheduled date</Label>
                 <Input type="date" className="w-full h-10" value={job.scheduled_date ?? ""} onChange={(e) => setJob({ ...job, scheduled_date: e.target.value || null })} />
               </div>
@@ -257,6 +264,7 @@ export async function loadJob(id: string): Promise<JobRow | null> {
     description: (r.description as string) ?? null,
     site_address: (r.site_address as string) ?? null,
     scheduled_date: (r.scheduled_date as string) ?? null,
+    customer_order_number: (r.customer_order_number as string) ?? null,
     status: (r.status as JobStatus) ?? "open",
     notes: (r.notes as string) ?? null,
     line_items: (r.line_items as never) ?? [],
