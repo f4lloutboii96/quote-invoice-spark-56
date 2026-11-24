@@ -1,5 +1,17 @@
 import { describe, expect, test, vi } from "vitest";
-import jsPDF from "jspdf";
+import type jsPDF from "jspdf";
+
+const produced: jsPDF[] = [];
+vi.mock("jspdf", async (load) => {
+  const actual = await load<typeof import("jspdf")>();
+  class CapturedPdf extends actual.default {
+    constructor(...args: ConstructorParameters<typeof actual.default>) {
+      super(...args);
+      this.save = (() => { produced.push(this); return this; }) as never;
+    }
+  }
+  return { ...actual, default: CapturedPdf };
+});
 import { customerFacingTerms, documentInformationFields } from "./document-information";
 import { generateDocumentPdf } from "./pdf";
 
@@ -30,16 +42,15 @@ describe("customer-facing document content", () => {
     expect(customerFacingTerms({ kind: "Invoice", credit_reason: "INTERNAL-DO-NOT-SEND" }, null)).toBe("");
   });
   test.each(["Invoice", "Pro-forma Invoice", "Credit"] as const)("actual %s PDF excludes internal notes and includes the saved reference", async kind => {
-    const save = vi.spyOn(jsPDF.API, "save").mockImplementation(function (this: jsPDF) { return this; });
+    produced.length = 0;
     const doc = { ...information, kind, customer_order_number: "PO-2026-12345", notes: "INTERNAL-DO-NOT-SEND", line_items: [], subtotal: 0, discount_total: 0, vat_total: 0, total: 0 };
-    try {
+    {
       await generateDocumentPdf(doc, { business_name: "Test Business" }, { name: "Test Customer" });
-      const pdf = save.mock.instances[0];
-      expect(pdf).toBeDefined();
+      const pdf = produced.at(-1);
       if (!pdf) throw new Error("No PDF produced");
       const content = pdf.output();
       expect(content).toContain("PO-2026-12345");
       expect(content).not.toContain("INTERNAL-DO-NOT-SEND");
-    } finally { save.mockRestore(); }
+    }
   });
 });

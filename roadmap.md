@@ -21,7 +21,8 @@
 - [x] Verify signed-in invoice, pro-forma and credit downloads, live rotation preview, mobile layout, and 25 calculation/register tests without changing saved data.
 
 # Customer order numbers and internal notes
-- [ ] Save editable customer order numbers on jobs under existing permissions.
-- [ ] Snapshot the order reference on each generated document and fit it into the existing information bar.
-- [ ] Exclude job internal notes from all customer-facing documents and previews.
-- [ ] Verify saved/reopened jobs, historical references, all three PDFs and regression tests.
+- [x] Save editable customer order numbers on jobs under existing permissions.
+- [x] Snapshot the order reference on each generated document and fit it into the existing information bar.
+- [x] Exclude job internal notes from all customer-facing documents and previews.
+- [x] Verify signed-in save/reopen/clear and 32 tests including real invoice, pro-forma and credit PDF output.
+- [ ] Generate live documents from a real job: held back because generated documents are permanent records in your organisation.
