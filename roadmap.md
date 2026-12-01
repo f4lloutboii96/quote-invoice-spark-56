@@ -26,3 +26,9 @@
 - [x] Exclude job internal notes from all customer-facing documents and previews.
 - [x] Verify signed-in save/reopen/clear and 32 tests including real invoice, pro-forma and credit PDF output.
 - [ ] Generate live documents from a real job: held back because generated documents are permanent records in your organisation.
+
+# Platform administration
+- [ ] Add independent Admin001 authentication, secure bootstrap, forced password change, rate limits and expiring sessions.
+- [ ] Add server-authorised cross-organisation inspection and audited record management with safe deletion and restoration.
+- [ ] Add administration navigation, searchable lists, record inspection, account controls, file access and audit history.
+- [ ] Test administrator sign-in, first-login restriction, ordinary-user rejection, audit and referential-integrity rules; preserve existing records.

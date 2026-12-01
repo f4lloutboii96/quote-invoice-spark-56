@@ -24,7 +24,7 @@ export type Database = {
           invoice_id: string
           is_full: boolean
           issue_date: string
-          line_items: Json
+          line_items: NonNullable<Json>
           logo_version_id: string | null
           number: string
           org_id: string
@@ -35,6 +35,7 @@ export type Database = {
           user_id: string
           vat_total: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id?: string | null
@@ -44,7 +45,7 @@ export type Database = {
           invoice_id: string
           is_full?: boolean
           issue_date?: string
-          line_items?: Json
+          line_items?: NonNullable<Json>
           logo_version_id?: string | null
           number: string
           org_id: string
@@ -64,7 +65,7 @@ export type Database = {
           invoice_id?: string
           is_full?: boolean
           issue_date?: string
-          line_items?: Json
+          line_items?: NonNullable<Json>
           logo_version_id?: string | null
           number?: string
           org_id?: string
@@ -124,6 +125,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_code?: string | null
           account_type?: Database["public"]["Enums"]["customer_account_type"]
@@ -179,7 +181,7 @@ export type Database = {
           id: string
           issue_date: string
           job_id: string | null
-          line_items: Json
+          line_items: NonNullable<Json>
           logo_version_id: string | null
           notes: string | null
           number: string
@@ -194,6 +196,7 @@ export type Database = {
           user_id: string
           vat_total: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id?: string | null
@@ -204,7 +207,7 @@ export type Database = {
           id?: string
           issue_date?: string
           job_id?: string | null
-          line_items?: Json
+          line_items?: NonNullable<Json>
           logo_version_id?: string | null
           notes?: string | null
           number: string
@@ -229,7 +232,7 @@ export type Database = {
           id?: string
           issue_date?: string
           job_id?: string | null
-          line_items?: Json
+          line_items?: NonNullable<Json>
           logo_version_id?: string | null
           notes?: string | null
           number?: string
@@ -289,7 +292,7 @@ export type Database = {
           customer_order_number: string | null
           description: string | null
           id: string
-          line_items: Json
+          line_items: NonNullable<Json>
           notes: string | null
           number: string | null
           org_id: string | null
@@ -300,13 +303,14 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id?: string | null
           customer_order_number?: string | null
           description?: string | null
           id?: string
-          line_items?: Json
+          line_items?: NonNullable<Json>
           notes?: string | null
           number?: string | null
           org_id?: string | null
@@ -323,7 +327,7 @@ export type Database = {
           customer_order_number?: string | null
           description?: string | null
           id?: string
-          line_items?: Json
+          line_items?: NonNullable<Json>
           notes?: string | null
           number?: string | null
           org_id?: string | null
@@ -363,6 +367,7 @@ export type Database = {
           role: Database["public"]["Enums"]["org_role"]
           used_count: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           code: string
@@ -407,6 +412,7 @@ export type Database = {
           storage_path: string
           width_mm: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string
@@ -451,6 +457,7 @@ export type Database = {
           user_id: string
           user_number: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -494,6 +501,7 @@ export type Database = {
           role: Database["public"]["Enums"]["org_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           can_edit?: boolean
           can_view?: boolean
@@ -551,6 +559,7 @@ export type Database = {
           vat_registered: boolean
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -613,6 +622,236 @@ export type Database = {
           },
         ]
       }
+      platform_admin_accounts: {
+        Row: {
+          created_at: string
+          disabled: boolean
+          id: string
+          must_change_password: boolean
+          password_hash: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          disabled?: boolean
+          id?: string
+          must_change_password?: boolean
+          password_hash: string
+          username: string
+        }
+        Update: {
+          created_at?: string
+          disabled?: boolean
+          id?: string
+          must_change_password?: boolean
+          password_hash?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      platform_admin_archives: {
+        Row: {
+          administrator_id: string
+          archived_at: string
+          reason: string
+          record_id: string
+          record_table: string
+        }
+        ComputedFields: never
+        Insert: {
+          administrator_id: string
+          archived_at?: string
+          reason: string
+          record_id: string
+          record_table: string
+        }
+        Update: {
+          administrator_id?: string
+          archived_at?: string
+          reason?: string
+          record_id?: string
+          record_table?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_admin_archives_administrator_id_fkey"
+            columns: ["administrator_id"]
+            isOneToOne: false
+            referencedRelation: "platform_admin_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_admin_audit: {
+        Row: {
+          action: string
+          administrator_id: string | null
+          administrator_username: string
+          after_data: Json | null
+          before_data: Json | null
+          created_at: string
+          error: string | null
+          id: string
+          org_id: string | null
+          reason: string
+          record_id: string | null
+          record_table: string | null
+          successful: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          administrator_id?: string | null
+          administrator_username: string
+          after_data?: Json | null
+          before_data?: Json | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          org_id?: string | null
+          reason: string
+          record_id?: string | null
+          record_table?: string | null
+          successful: boolean
+        }
+        Update: {
+          action?: string
+          administrator_id?: string | null
+          administrator_username?: string
+          after_data?: Json | null
+          before_data?: Json | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          org_id?: string | null
+          reason?: string
+          record_id?: string | null
+          record_table?: string | null
+          successful?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_admin_audit_administrator_id_fkey"
+            columns: ["administrator_id"]
+            isOneToOne: false
+            referencedRelation: "platform_admin_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_admin_rate_limits: {
+        Row: {
+          attempts: number
+          key: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          key: string
+          window_start?: string
+        }
+        Update: {
+          attempts?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
+      platform_admin_roles: {
+        Row: {
+          account_id: string
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          role: string
+        }
+        Update: {
+          account_id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_admin_roles_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "platform_admin_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_admin_sessions: {
+        Row: {
+          account_id: string
+          created_at: string
+          expires_at: string
+          last_seen_at: string
+          revoked: boolean
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          created_at?: string
+          expires_at: string
+          last_seen_at?: string
+          revoked?: boolean
+          token_hash: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          expires_at?: string
+          last_seen_at?: string
+          revoked?: boolean
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_admin_sessions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "platform_admin_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_organisation_status: {
+        Row: {
+          account_status: string
+          org_id: string
+          subscription_plan: string
+          subscription_status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_status?: string
+          org_id: string
+          subscription_plan?: string
+          subscription_status?: string
+          updated_at?: string
+        }
+        Update: {
+          account_status?: string
+          org_id?: string
+          subscription_plan?: string
+          subscription_status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_organisation_status_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           address: string | null
@@ -634,6 +873,7 @@ export type Database = {
           vat_registered: boolean
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           business_name?: string
@@ -687,7 +927,7 @@ export type Database = {
           id: string
           issue_date: string
           job_id: string | null
-          line_items: Json
+          line_items: NonNullable<Json>
           logo_version_id: string | null
           notes: string | null
           number: string
@@ -700,6 +940,7 @@ export type Database = {
           user_id: string
           vat_total: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id?: string | null
@@ -710,7 +951,7 @@ export type Database = {
           id?: string
           issue_date?: string
           job_id?: string | null
-          line_items?: Json
+          line_items?: NonNullable<Json>
           logo_version_id?: string | null
           notes?: string | null
           number: string
@@ -733,7 +974,7 @@ export type Database = {
           id?: string
           issue_date?: string
           job_id?: string | null
-          line_items?: Json
+          line_items?: NonNullable<Json>
           logo_version_id?: string | null
           notes?: string | null
           number?: string
@@ -786,9 +1027,9 @@ export type Database = {
         Args: { p_invoice_id: string; p_lines: Json; p_reason?: string }
         Returns: Json
       }
-      current_org_id: { Args: never; Returns: string }
+      current_org_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_org_role: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["org_role"]
       }
       generate_job_invoice: {
@@ -812,7 +1053,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_org_owner: { Args: never; Returns: boolean }
+      is_org_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       join_organisation: { Args: { p_code: string }; Returns: Json }
       mark_invoice_paid: {
         Args: { p_invoice_id: string; p_paid_date?: string }
@@ -820,7 +1061,7 @@ export type Database = {
       }
       next_org_number: { Args: { p_kind: string }; Returns: string }
       org_members_directory: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           first_name: string
@@ -832,6 +1073,25 @@ export type Database = {
           user_id: string
           user_number: number
         }[]
+      }
+      platform_admin_mutate: {
+        Args: {
+          p_action: string
+          p_data: Json
+          p_id: string
+          p_reason: string
+          p_session_hash: string
+          p_table: string
+        }
+        Returns: Json
+      }
+      platform_admin_override: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      platform_admin_rate_check: {
+        Args: { p_key: string; p_limit: number }
+        Returns: boolean
       }
       seed_org_permissions: { Args: { _org: string }; Returns: undefined }
     }
