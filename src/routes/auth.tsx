@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -133,6 +133,9 @@ function AuthPage() {
             onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>
             {mode === "signin" ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
           </button>
+          <Button variant="link" size="sm" className="w-full mt-4 text-muted-foreground" asChild>
+            <Link to="/admin/login">Administrator sign-in</Link>
+          </Button>
         </div>
       </div>
     </div>

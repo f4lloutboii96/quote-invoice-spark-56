@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedBusinessLogoRouteImport } from './routes/_authenticated/business-logo'
 import { Route as AuthenticatedCustomersRouteImport } from './routes/_authenticated/customers'
@@ -18,6 +19,10 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedDocumentsRouteImport } from './routes/_authenticated/documents'
 import { Route as AuthenticatedOrganisationRouteImport } from './routes/_authenticated/organisation'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminSectionRouteImport } from './routes/admin.$section'
+import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as AdminPasswordRouteImport } from './routes/admin.password'
 import { Route as AuthenticatedCreditNotesIndexRouteImport } from './routes/_authenticated/credit-notes.index'
 import { Route as AuthenticatedCreditNotesIdRouteImport } from './routes/_authenticated/credit-notes.$id'
 import { Route as AuthenticatedCustomersIdRouteImport } from './routes/_authenticated/customers.$id'
@@ -36,6 +41,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -74,6 +84,26 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSectionRoute = AdminSectionRouteImport.update({
+  id: '/$section',
+  path: '/$section',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPasswordRoute = AdminPasswordRouteImport.update({
+  id: '/password',
+  path: '/password',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AuthenticatedCreditNotesIndexRoute =
   AuthenticatedCreditNotesIndexRouteImport.update({
@@ -133,6 +163,7 @@ const AuthenticatedQuotesIdRoute = AuthenticatedQuotesIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/auth': typeof AuthRoute
   '/business-logo': typeof AuthenticatedBusinessLogoRoute
   '/customers': typeof AuthenticatedCustomersRouteWithChildren
@@ -140,6 +171,10 @@ export interface FileRoutesByFullPath {
   '/documents': typeof AuthenticatedDocumentsRoute
   '/organisation': typeof AuthenticatedOrganisationRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/admin/$section': typeof AdminSectionRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/password': typeof AdminPasswordRoute
+  '/admin/': typeof AdminIndexRoute
   '/credit-notes/$id': typeof AuthenticatedCreditNotesIdRoute
   '/customers/$id': typeof AuthenticatedCustomersIdRoute
   '/invoices/$id': typeof AuthenticatedInvoicesIdRoute
@@ -160,6 +195,10 @@ export interface FileRoutesByTo {
   '/documents': typeof AuthenticatedDocumentsRoute
   '/organisation': typeof AuthenticatedOrganisationRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/admin/$section': typeof AdminSectionRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/password': typeof AdminPasswordRoute
+  '/admin': typeof AdminIndexRoute
   '/credit-notes/$id': typeof AuthenticatedCreditNotesIdRoute
   '/customers/$id': typeof AuthenticatedCustomersIdRoute
   '/invoices/$id': typeof AuthenticatedInvoicesIdRoute
@@ -175,6 +214,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/admin': typeof AdminRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/business-logo': typeof AuthenticatedBusinessLogoRoute
   '/_authenticated/customers': typeof AuthenticatedCustomersRouteWithChildren
@@ -182,6 +222,10 @@ export interface FileRoutesById {
   '/_authenticated/documents': typeof AuthenticatedDocumentsRoute
   '/_authenticated/organisation': typeof AuthenticatedOrganisationRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/admin/$section': typeof AdminSectionRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/password': typeof AdminPasswordRoute
+  '/admin/': typeof AdminIndexRoute
   '/_authenticated/credit-notes/$id': typeof AuthenticatedCreditNotesIdRoute
   '/_authenticated/customers/$id': typeof AuthenticatedCustomersIdRoute
   '/_authenticated/invoices/$id': typeof AuthenticatedInvoicesIdRoute
@@ -197,6 +241,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/auth'
     | '/business-logo'
     | '/customers'
@@ -204,6 +249,10 @@ export interface FileRouteTypes {
     | '/documents'
     | '/organisation'
     | '/settings'
+    | '/admin/$section'
+    | '/admin/login'
+    | '/admin/password'
+    | '/admin/'
     | '/credit-notes/$id'
     | '/customers/$id'
     | '/invoices/$id'
@@ -224,6 +273,10 @@ export interface FileRouteTypes {
     | '/documents'
     | '/organisation'
     | '/settings'
+    | '/admin/$section'
+    | '/admin/login'
+    | '/admin/password'
+    | '/admin'
     | '/credit-notes/$id'
     | '/customers/$id'
     | '/invoices/$id'
@@ -238,6 +291,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/admin'
     | '/auth'
     | '/_authenticated/business-logo'
     | '/_authenticated/customers'
@@ -245,6 +299,10 @@ export interface FileRouteTypes {
     | '/_authenticated/documents'
     | '/_authenticated/organisation'
     | '/_authenticated/settings'
+    | '/admin/$section'
+    | '/admin/login'
+    | '/admin/password'
+    | '/admin/'
     | '/_authenticated/credit-notes/$id'
     | '/_authenticated/customers/$id'
     | '/_authenticated/invoices/$id'
@@ -260,6 +318,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AdminRoute: typeof AdminRouteWithChildren
   AuthRoute: typeof AuthRoute
 }
 
@@ -277,6 +336,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -327,6 +393,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings'
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/$section': {
+      id: '/admin/$section'
+      path: '/$section'
+      fullPath: '/admin/$section'
+      preLoaderRoute: typeof AdminSectionRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/password': {
+      id: '/admin/password'
+      path: '/password'
+      fullPath: '/admin/password'
+      preLoaderRoute: typeof AdminPasswordRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/_authenticated/credit-notes/': {
       id: '/_authenticated/credit-notes/'
@@ -454,9 +548,26 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface AdminRouteChildren {
+  AdminSectionRoute: typeof AdminSectionRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+  AdminPasswordRoute: typeof AdminPasswordRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminSectionRoute: AdminSectionRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  AdminPasswordRoute: AdminPasswordRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AdminRoute: AdminRouteWithChildren,
   AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport

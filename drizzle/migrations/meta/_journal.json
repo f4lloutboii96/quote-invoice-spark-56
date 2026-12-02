@@ -29,6 +29,41 @@
       "when": 1796163121380,
       "tag": "0003_platform_administration_security",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796243981935,
+      "tag": "0004_platform_admin_queries_and_session_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796244221915,
+      "tag": "0005_platform_admin_bootstrap_and_file_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796244488290,
+      "tag": "0006_platform_organisation_suspension_enforcement",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796244587847,
+      "tag": "0007_verify_platform_administration_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796244617823,
+      "tag": "0008_restrict_platform_admin_table_grants",
+      "breakpoints": true
     }
   ]
 }

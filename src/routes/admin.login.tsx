@@ -1,0 +1,13 @@
+import {createFileRoute,useNavigate,Link} from '@tanstack/react-router';
+import {useState} from 'react';
+import {useServerFn} from '@tanstack/react-start';
+import {ShieldCheck,ArrowLeft} from 'lucide-react';
+import {adminLogin} from '@/lib/admin/admin.functions';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Label} from '@/components/ui/label';
+export const Route=createFileRoute('/admin/login')({head:()=>({meta:[{title:'Administrator Sign In · TradeLedger Pro'},{name:'description',content:'Secure platform administrator sign-in for TradeLedger Pro.'},{property:'og:title',content:'Administrator Sign In · TradeLedger Pro'},{property:'og:description',content:'Secure platform administration.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'},{name:'robots',content:'noindex,nofollow'}]}),component:AdminLogin});
+function AdminLogin(){
+ const login=useServerFn(adminLogin);const navigate=useNavigate();const [username,setUsername]=useState('');const [password,setPassword]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');
+ return <main className="min-h-screen bg-background"><header className="h-16 border-b px-6 flex items-center gap-3 font-bold"><ShieldCheck className="h-6 w-6"/>TradeLedger Pro</header><div className="mx-auto max-w-sm px-5 py-20"><ShieldCheck className="h-9 w-9 mb-6"/><h1 className="text-2xl font-bold">Administrator sign-in</h1><p className="text-sm text-muted-foreground mt-2 mb-8">Super Administrator</p><form className="space-y-5" onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{const result=await login({data:{username,password}});if(!result.success)setError(result.error||'Sign-in failed');else{setPassword('');await navigate({to:'/admin'});}}catch(e){setError(e instanceof Error?e.message:'Sign-in failed');}finally{setBusy(false)}}}><div><Label htmlFor="admin-username">Username</Label><Input autoComplete="username" id="admin-username" required value={username} onChange={e=>setUsername(e.target.value)}/></div><div><Label htmlFor="admin-password">Password</Label><Input autoComplete="current-password" id="admin-password" type="password" required maxLength={128} value={password} onChange={e=>setPassword(e.target.value)}/></div>{error&&<p role="alert" className="text-destructive text-sm">{error}</p>}<Button disabled={busy} className="w-full" type="submit">{busy?'Signing in…':'Sign in'}</Button></form><Button variant="ghost" asChild className="mt-6"><Link to="/auth"><ArrowLeft className="h-4 w-4"/>Business account sign-in</Link></Button></div></main>
+}

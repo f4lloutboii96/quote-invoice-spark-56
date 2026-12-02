@@ -1,0 +1,1 @@
+REVOKE ALL ON TABLE public.platform_admin_accounts,public.platform_admin_roles,public.platform_admin_sessions,public.platform_admin_rate_limits,public.platform_admin_audit,public.platform_admin_archives,public.platform_organisation_status,public.platform_user_status FROM PUBLIC,anon,authenticated;

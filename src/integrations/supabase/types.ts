@@ -852,6 +852,25 @@ export type Database = {
           },
         ]
       }
+      platform_user_status: {
+        Row: {
+          suspended: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          suspended?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          suspended?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           address: string | null
@@ -1074,6 +1093,29 @@ export type Database = {
           user_number: number
         }[]
       }
+      platform_admin_bootstrap: { Args: { p_hash: string }; Returns: undefined }
+      platform_admin_change_password: {
+        Args: { p_account_id: string; p_hash: string }
+        Returns: undefined
+      }
+      platform_admin_file_referenced: {
+        Args: { p_bucket: string; p_path: string }
+        Returns: boolean
+      }
+      platform_admin_list_files: {
+        Args: { p_offset: number; p_org: string; p_search: string }
+        Returns: Json
+      }
+      platform_admin_list_records: {
+        Args: {
+          p_archived: boolean
+          p_offset: number
+          p_org: string
+          p_search: string
+          p_table: string
+        }
+        Returns: Json
+      }
       platform_admin_mutate: {
         Args: {
           p_action: string
@@ -1091,6 +1133,14 @@ export type Database = {
       }
       platform_admin_rate_check: {
         Args: { p_key: string; p_limit: number }
+        Returns: boolean
+      }
+      platform_admin_user_dependencies: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
+      platform_user_active: {
+        Args: Record<PropertyKey, never>
         Returns: boolean
       }
       seed_org_permissions: { Args: { _org: string }; Returns: undefined }

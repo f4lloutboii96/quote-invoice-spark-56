@@ -1,0 +1,2 @@
+import {createFileRoute,redirect} from '@tanstack/react-router';
+export const Route=createFileRoute('/admin/')({head:()=>({meta:[{title:'Administration · TradeLedger Pro'},{name:'description',content:'TradeLedger Pro platform administration.'},{property:'og:title',content:'Administration · TradeLedger Pro'},{property:'og:description',content:'Platform administration.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'}]}),beforeLoad:()=>{throw redirect({to:'/admin/$section',params:{section:'organisations'}})}});

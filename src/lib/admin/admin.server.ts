@@ -66,14 +66,11 @@ export async function login(username: string, password: string, initialPassword:
   if (error) throw new Error('Administrator sign-in is unavailable.');
   if (!account) {
     if (!initialPassword || !passwordValid(initialPassword)) throw new Error('The initial administrator password must be securely configured with at least 12 characters.');
-    const { error: insertError } = await db.from('platform_admin_accounts').upsert({ username:INITIAL_ADMIN_USERNAME,password_hash:await hashPassword(initialPassword) },{ onConflict:'username',ignoreDuplicates:true });
+    const { error: insertError } = await db.rpc('platform_admin_bootstrap',{p_hash:await hashPassword(initialPassword)});
     if (insertError) throw new Error('Could not initialise administrator account.');
     const result = await db.from('platform_admin_accounts').select('*').eq('username',INITIAL_ADMIN_USERNAME).single();
     account=result.data;
     if (!account) throw new Error('Could not initialise administrator account.');
-    const { error: roleError } = await db.from('platform_admin_roles').upsert({ account_id:account.id,role:'super_administrator' },{ onConflict:'account_id',ignoreDuplicates:true });
-    if (roleError) throw new Error('Could not initialise administrator authorisation.');
-    await audit(db,account,'bootstrap','platform_admin_accounts',account.id,true,'Initial administrator securely created');
   }
   const valid = await verifyPassword(password,account.password_hash);
   const { data: role } = await db.from('platform_admin_roles').select('role').eq('account_id',account.id).maybeSingle();
@@ -189,5 +186,14 @@ export async function fileAction(bucket: string, path: string, action: string, r
     if(error) throw new Error('Could not open uploaded file.');
     return {url:data.signedUrl};
   }
-  throw new Error('Uploaded files can be inspected; deletion must use their owning record to preserve logo history.');
+  await audit(db,account,'file_delete_requested','files',`${bucket}/${path}`,true,reason);
+  const {data:referenced,error:checkError}=await db.rpc('platform_admin_file_referenced',{p_bucket:bucket,p_path:path});
+  if(checkError || referenced) {
+    await audit(db,account,'file_delete','files',`${bucket}/${path}`,false,reason,{error:'File is referenced by logo history or ownership could not be verified.'});
+    throw new Error('This file is still referenced by an organisation logo. Manage those records before deleting it.');
+  }
+  const {error}=await db.storage.from(bucket).remove([path]);
+  await audit(db,account,'file_delete','files',`${bucket}/${path}`,!error,reason);
+  if(error)throw new Error('Could not delete uploaded file.');
+  return {url:null};
 }

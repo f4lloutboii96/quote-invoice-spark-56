@@ -19,3 +19,6 @@
 - Printed creator attribution and business identity come from the saved document's user and organisation, never the person downloading it, to preserve authorship and scope.
 - Customer order references are captured by an insert trigger on each document and read from that snapshot for printing, so later job edits never rewrite historical references.
 - Customer-facing document terms use the shared document-information helper and explicitly named credit reasons, never generic document notes, to prevent legacy internal notes from leaking.
+- Platform administrators use independent server-verified accounts and roles, scrypt hashes, HTTP-only session cookies and database-backed rate limits; ordinary organisation accounts can never grant this access.
+- Administrative record overrides run only inside the service-role-only session-verifying mutation RPC with transaction-local authorisation, atomic audit entries and dependency checks; ordinary document protections remain unchanged.
+- Administration archives are non-destructive management markers; deletion snapshots remain in protected audit history for restoration and referenced records cannot be silently cascaded.
