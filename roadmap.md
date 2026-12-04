@@ -28,7 +28,7 @@
 - [ ] Generate live documents from a real job: held back because generated documents are permanent records in your organisation.
 
 # Platform administration
-- [ ] Add independent Admin001 authentication, secure bootstrap, forced password change, rate limits and expiring sessions.
-- [ ] Add server-authorised cross-organisation inspection and audited record management with safe deletion and restoration.
-- [ ] Add administration navigation, searchable lists, record inspection, account controls, file access and audit history.
-- [ ] Test administrator sign-in, first-login restriction, ordinary-user rejection, audit and referential-integrity rules; preserve existing records.
+- [x] Add independent Admin001 authentication, secure bootstrap, forced password change, rate limits and expiring sessions.
+- [x] Add server-authorised cross-organisation inspection and audited record management with safe deletion and restoration.
+- [x] Add administration navigation, searchable lists, record inspection, account controls, file access and audit history.
+- [x] Test administrator sign-in, first-login restriction, ordinary-user rejection, audit and referential-integrity rules; preserve existing records.
