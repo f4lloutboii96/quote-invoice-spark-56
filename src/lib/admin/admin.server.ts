@@ -10,7 +10,7 @@ export async function adminDb(): Promise<SupabaseClient> {
 function requestCookieName() { return new URL(getRequest().url).protocol === 'https:' ? '__Host-tradeledger_admin' : 'tradeledger_admin_dev'; }
 function cookie(token: string, clear = false) {
   const secure = new URL(getRequest().url).protocol === 'https:';
-  setResponseHeader('Set-Cookie', `${requestCookieName()}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${clear ? 0 : ADMIN_SESSION_HOURS * 3600}${secure ? '; Secure' : ''}`);
+  setResponseHeader('Set-Cookie', `${requestCookieName()}=${token}; Path=/; HttpOnly; Max-Age=${clear ? 0 : ADMIN_SESSION_HOURS * 3600}${secure ? '; SameSite=None; Secure; Partitioned' : '; SameSite=Lax'}`);
   setResponseHeader('Cache-Control','no-store');
 }
 export function assertSameOrigin() {
