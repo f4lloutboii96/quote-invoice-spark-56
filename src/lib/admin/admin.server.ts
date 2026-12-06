@@ -7,9 +7,10 @@ export async function adminDb(): Promise<SupabaseClient> {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   return supabaseAdmin;
 }
-function requestCookieName() { return new URL(getRequest().url).protocol === 'https:' ? '__Host-tradeledger_admin' : 'tradeledger_admin_dev'; }
+function secureRequest() { const h=new URL(getRequest().url).hostname; return !(h==='localhost'||h==='127.0.0.1'); }
+function requestCookieName() { return secureRequest() ? '__Host-tradeledger_admin' : 'tradeledger_admin_dev'; }
 function cookie(token: string, clear = false) {
-  const secure = new URL(getRequest().url).protocol === 'https:';
+  const secure = secureRequest();
   setResponseHeader('Set-Cookie', `${requestCookieName()}=${token}; Path=/; HttpOnly; Max-Age=${clear ? 0 : ADMIN_SESSION_HOURS * 3600}${secure ? '; SameSite=None; Secure; Partitioned' : '; SameSite=Lax'}`);
   setResponseHeader('Cache-Control','no-store');
 }
