@@ -7,7 +7,13 @@ export async function adminDb(): Promise<SupabaseClient> {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   return supabaseAdmin;
 }
-function secureRequest() { const h=new URL(getRequest().url).hostname; return !(h==='localhost'||h==='127.0.0.1'); }
+function secureRequest() {
+  // Behind the preview proxy the server may see an internal http://localhost URL, so trust the browser-facing headers.
+  const req=getRequest(); const h=req.headers;
+  const host=(h.get('x-forwarded-host')||h.get('host')||new URL(req.url).host).split(':')[0];
+  if(h.get('x-forwarded-proto')==='https'||(h.get('origin')||'').startsWith('https:')||new URL(req.url).protocol==='https:') return true;
+  return !(host==='localhost'||host==='127.0.0.1');
+}
 function requestCookieName() { return secureRequest() ? '__Host-tradeledger_admin' : 'tradeledger_admin_dev'; }
 function cookie(token: string, clear = false) {
   const secure = secureRequest();
@@ -19,7 +25,8 @@ export function assertSameOrigin() {
   if (req.headers.get('origin') !== new URL(req.url).origin || req.headers.get('sec-fetch-site') === 'cross-site') throw new Error('This request must come from TradeLedger.');
 }
 async function sessionHash() {
-  const raw = (getRequest().headers.get('cookie') || '').split(';').map(x => x.trim()).find(x => x.startsWith(`${requestCookieName()}=`))?.split('=')[1];
+  const parts = (getRequest().headers.get('cookie') || '').split(';').map(x => x.trim());
+  const raw = ['__Host-tradeledger_admin','tradeledger_admin_dev'].map(name => parts.find(x => x.startsWith(`${name}=`))?.split('=')[1]).find(v => v && /^[a-f0-9]{64}$/.test(v));
   if (!raw || !/^[a-f0-9]{64}$/.test(raw)) return null;
   return tokenDigest(raw);
 }
