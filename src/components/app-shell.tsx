@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Users, Briefcase, FileText, Settings, LogOut, Search, Menu, X, Building2 } from "lucide-react";
+import { LayoutDashboard, Users, Briefcase, FileText, Settings, LogOut, Search, Menu, X, Building2, Moon, Sun } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,9 @@ import { useProfile } from "@/hooks/use-profile";
 import { ROLE_LABEL, formatUserNumber, useOrg } from "@/hooks/use-org";
 import { GlobalSearch } from "./global-search";
 import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
+import { useTheme } from "@/hooks/use-theme";
+import { toast } from "sonner";
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -31,7 +34,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const { theme, setTheme } = useTheme();
+  const themeToggle = (
+    <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm cursor-pointer hover:bg-sidebar-accent">
+      <span className="flex items-center gap-2">{theme === "dark" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />} Dark Mode</span>
+      <Switch checked={theme === "dark"} aria-label="Dark Mode"
+        onCheckedChange={(on) => setTheme(on ? "dark" : "light").catch(() => toast.error("Could not save display mode"))} />
+    </label>
+  );
+
   async function signOut() {
+    try { localStorage.removeItem("tl-theme"); } catch { /* ignore */ }
+    document.documentElement.classList.remove("dark");
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   }
@@ -65,6 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {membership ? `${ROLE_LABEL[membership.role]} · ${formatUserNumber(membership.user_number)}` : profile?.email}
             </div>
           </div>
+          {themeToggle}
           <Button variant="ghost" size="sm" className="w-full justify-start" onClick={signOut}>
             <LogOut className="h-4 w-4 mr-2" /> Sign out
           </Button>
@@ -105,6 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               ))}
             </nav>
             <div className="p-3 border-t">
+              {themeToggle}
               <Button variant="ghost" size="sm" className="w-full justify-start" onClick={signOut}>
                 <LogOut className="h-4 w-4 mr-2" /> Sign out
               </Button>

@@ -887,6 +887,7 @@ export type Database = {
           logo_url: string | null
           phone: string | null
           quote_counter: number
+          theme: string
           updated_at: string
           vat_number: string | null
           vat_registered: boolean
@@ -908,6 +909,7 @@ export type Database = {
           logo_url?: string | null
           phone?: string | null
           quote_counter?: number
+          theme?: string
           updated_at?: string
           vat_number?: string | null
           vat_registered?: boolean
@@ -928,6 +930,7 @@ export type Database = {
           logo_url?: string | null
           phone?: string | null
           quote_counter?: number
+          theme?: string
           updated_at?: string
           vat_number?: string | null
           vat_registered?: boolean

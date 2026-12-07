@@ -17,6 +17,7 @@ export interface Profile {
   website: string | null;
   quote_counter: number;
   invoice_counter: number;
+  theme?: string;
 }
 
 export function useProfile() {

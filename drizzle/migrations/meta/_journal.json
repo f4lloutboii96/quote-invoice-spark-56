@@ -64,6 +64,13 @@
       "when": 1796244617823,
       "tag": "0008_restrict_platform_admin_table_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796667729542,
+      "tag": "0009_profile_theme_preference",
+      "breakpoints": true
     }
   ]
 }

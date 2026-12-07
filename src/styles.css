@@ -102,6 +102,46 @@
   h1,h2,h3,h4 { letter-spacing: -0.02em; }
 }
 
+.dark {
+  --background: oklch(0.13 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.19 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.21 0 0);
+  --popover-foreground: oklch(0.96 0 0);
+  --primary: oklch(0.96 0 0);
+  --primary-foreground: oklch(0.15 0 0);
+  --secondary: oklch(0.25 0 0);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.24 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --accent: oklch(0.27 0 0);
+  --accent-foreground: oklch(0.96 0 0);
+  --destructive: oklch(0.65 0.22 25);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.32 0 0);
+  --input: oklch(0.36 0 0);
+  --ring: oklch(0.8 0 0);
+  --chart-1: oklch(0.96 0 0);
+  --chart-3: oklch(0.7 0 0);
+  --chart-5: oklch(0.8 0 0);
+  --payment-paid: oklch(0.97 0 0);
+  --payment-unpaid: oklch(0.6 0 0);
+  --sidebar: oklch(0.16 0 0);
+  --sidebar-foreground: oklch(0.96 0 0);
+  --sidebar-primary: oklch(0.96 0 0);
+  --sidebar-primary-foreground: oklch(0.15 0 0);
+  --sidebar-accent: oklch(0.26 0 0);
+  --sidebar-accent-foreground: oklch(0.96 0 0);
+  --sidebar-border: oklch(0.32 0 0);
+  --sidebar-ring: oklch(0.8 0 0);
+  color-scheme: dark;
+}
+
+/* Customer-facing document previews always keep paper colours, whatever the app theme. */
+.document-header-preview {
+  --background: oklch(1 0 0); --foreground: oklch(0.15 0 0); --muted: oklch(0.97 0 0);
+}
 .document-header-preview { background: var(--background); font-family: Arial, Helvetica, sans-serif; }
 .document-header-preview rect, .document-header-preview line { stroke: var(--foreground); stroke-width: 0.25; }
 .document-header-preview .document-header-shade { fill: var(--muted); stroke: none; }
