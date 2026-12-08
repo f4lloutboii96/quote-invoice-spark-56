@@ -71,6 +71,13 @@
       "when": 1796667729542,
       "tag": "0009_profile_theme_preference",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796754809261,
+      "tag": "0010_organisation_ownership_transfer",
+      "breakpoints": true
     }
   ]
 }

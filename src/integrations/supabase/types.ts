@@ -1147,6 +1147,15 @@ export type Database = {
         Returns: boolean
       }
       seed_org_permissions: { Args: { _org: string }; Returns: undefined }
+      transfer_organisation_ownership: {
+        Args: {
+          p_confirm_name: string
+          p_new_owner_member_id: string
+          p_new_role: Database["public"]["Enums"]["org_role"]
+          p_outcome: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       customer_account_type: "cash" | "credit"
